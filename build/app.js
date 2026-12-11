@@ -74,6 +74,8 @@ function derive(a){
     convlp:a.pv?a.vendas/a.pv:null,                             /* Compras front do escopo / Vis. Página */
     convchk:a.ck?a.vendas/a.ck:null,                            /* Compras front do escopo / Checkouts */
     cac:a.vendas?g/a.vendas:null, roas:g?a.fat/g:null, ticket:a.vendas?a.fat/a.vendas:null,
+    ticketFun:a.vendas?(a.fatF+a.fatU+a.fatD)/a.vendas:null,         /* Ticket méd. funil (front+up+down) por comprador do front */
+    ticketAsc:a.vendas?(a.fatF+a.fatU+a.fatD+a.fatA)/a.vendas:null,  /* Ticket méd. c/ ascensão */
     up:a.up, down:a.down, asc:a.asc,
     tup:a.vendas?a.up/a.vendas:null, tdown:a.vendas?a.down/a.vendas:null, tasc:a.vendas?a.asc/a.vendas:null,
     roasF:g?a.fatF/g:null,                                      /* ROAS Front */
@@ -362,7 +364,7 @@ function funnelSteps(t, tp){
     ['Compras Front', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['Taxa Compra',pct(d.convchk)],['Conv. LP',pct(d.convlp)],['ROAS Front',roasf(d.roasF)]], 'vendas', '--c7', deltaBadge(t.vendas, P('vendas'), 'vendas')],
     ['Upsell · Downsell', intf(t.up)+' · '+intf(t.down), [['Taxa Upsell',pct(d.tup)],['Taxa Downsell',pct(d.tdown)],['ROAS Funil',roasf(d.roasFun)]], 'up', '--c8', deltaBadge(t.up+t.down, tp?(tp.up+tp.down):null, 'up')],
     ['Ascensão', intf(t.asc), [['Taxa Ascensão',pct(d.tasc)]], 'asc', '--c10', deltaBadge(t.asc, P('asc'), 'asc')],
-    ['Faturamento', brl(t.fat), [['ROAS Total',roasf(d.roasT),'roas'],['Ticket Médio',brl(d.ticket)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
+    ['Faturamento', brl(t.fat), [['ROAS Total',roasf(d.roasT),'roas'],['Ticket Méd. Funil',brl(d.ticketFun)],['Ticket Méd. c/ Ascensão',brl(d.ticketAsc)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
   ];
 }
 function convCharts(id1,id2,id3,dd){
@@ -425,7 +427,7 @@ function renderMacro(id,t,fS,scope){
   const R=x=>g?x/g:null, invTxt=taxOn?'c/ imposto':'sem imposto';
   const card=(lbl,val,sub,tier,neg)=>`<div class="mcard ${tier||''}"><div class="ml">${lbl}</div><div class="mv${neg?' neg':''}">${val}</div><div class="ms">${sub||''}</div></div>`;
   const lucro=(lbl,f,tier)=>{const l=f-g; return card(lbl,brl(l),(l<0?'<span class="neg-tag">negativo</span> · ':'')+'faturamento − invest. '+invTxt,tier,l<0);};
-  const row=(title,cards)=>`<div class="macro-row-title">${title}</div><div class="macro-row">${cards.join('')}</div>`;
+  const row=(title,cards)=>`<div class="macro-row-title">${title}</div><div class="macro-row${cards.length===5?' r5':''}">${cards.join('')}</div>`;
   let origem;
   if(scope==='geral'){
     const fm=fS.filter(s=>s.main&&s.meta).length, fo=t.vendas-fm;
@@ -435,10 +437,11 @@ function renderMacro(id,t,fS,scope){
     origem=card('Cruzamento por e-mail',intf(lk)+' vendas','up/down/ascensão sem UTM própria, ligadas ao Front que veio do anúncio');
   }
   el.innerHTML=
-    row('Investimento',[
+    row('Investimento · ticket médio',[
       card('Investimento gerenciador',brl(inv),'sem imposto'),
       card('Investimento c/ imposto',brl(invTax),'imposto Meta +'+nf2.format((TAX-1)*100)+'%'),
-      card('Ticket por comprador',brl(t.vendas?fTot/t.vendas:null),'faturamento total ÷ compradores do Front'),
+      card('Ticket Méd. Funil',brl(d.ticketFun),'front + up + down ÷ compradores do Front','t-funil'),
+      card('Ticket Méd. c/ Ascensão',brl(d.ticketAsc),'front + up + down + ascensão ÷ compradores do Front','t-total'),
       origem])+
     row('Só Front',[
       card('Vendas Front',intf(t.vendas),'CAC <b>'+brl(d.cac)+'</b>','t-front'),
@@ -577,7 +580,8 @@ function relCards(id,t){ const d=derive(t);
     relCard('Vendas',intf(t.vendas)),
     relCard('Faturamento',brl(t.fat)),
     relCard('CAC',`<span class="${relColor(d.cac,'cac')}">${brl(d.cac)}</span>`),
-    relCard('Ticket Médio',brl(d.ticket)),
+    relCard('Ticket Méd. Funil',brl(d.ticketFun)),
+    relCard('Ticket Méd. c/ Ascensão',brl(d.ticketAsc)),
     relCard('ROAS',`<span class="${relColor(d.roas,'roas')}">${roasf(d.roas)}</span>`,true),
   ].join('');
 }

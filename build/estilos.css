@@ -328,3 +328,6 @@
   .mcard.t-total .mv{color:var(--tier-total)}
   .mcard .mv.neg{color:var(--tier-neg)}
   .mcard .neg-tag{color:var(--tier-neg); font-weight:700}
+  .macro-row.r5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  @media(max-width:1300px){.macro-row.r5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .rel-cards .rel-card.hero{grid-column:1/-1}
