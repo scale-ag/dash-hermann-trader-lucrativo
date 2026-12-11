@@ -78,7 +78,7 @@
             <div class="panel-chart"><h3>Evolução diária</h3><p class="hint">Vendas (barras) · Gasto (vermelha) · Faturamento (verde) · ROAS (linha preta, eixo próprio). Vendas/Faturamento = totais.</p><div class="chart-box"><canvas id="gCombo"></canvas></div></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="gDaily"></table></div>
             <p class="note" style="padding:10px 15px 12px">Vendas e Faturamento = <b>todas</b> (inclui orgânico). ROAS Front = front · ROAS Funil = front+upsell+downsell · ROAS Total = + ascensão. Heatmap por coluna · último dia no topo · clique numa data para filtrar (Ctrl = várias).</p>
-            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Vendas = <b>todas</b> (inclui orgânico) — para o funil só do tráfego, veja a aba Meta Ads. Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="gHFunnel"></div></div></div>
+            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Quantas pessoas chegam em cada etapa e a taxa de passagem (dentro de cada etapa, vinda da etapa anterior). Vendas = <b>todas</b> (inclui orgânico) — para o funil só do tráfego, veja a aba Meta Ads. Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="gHFunnel"></div></div></div>
           </div>
         </div>
 
@@ -105,7 +105,7 @@
             <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Vendas (barras) · Gasto (vermelha) · Faturamento (verde) · ROAS (linha preta, eixo próprio) — só Meta Ads.</p><div class="chart-box"><canvas id="mCombo"></canvas></div></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="tDaily"></table></div>
             <p class="note" style="padding:10px 15px 12px">Todos os valores consideram <b>apenas Meta Ads</b>. Heatmap por coluna · último dia no topo · clique numa data para filtrar (Ctrl = várias).</p>
-            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Só tráfego Meta Ads: vendas com UTM do anúncio ou cujo comprador fez o Front por um anúncio (cruzamento por e-mail). Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="mHFunnel"></div></div></div>
+            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Só tráfego Meta Ads: vendas com UTM do anúncio ou cujo comprador fez o Front por um anúncio (cruzamento por e-mail). Quantas pessoas chegam em cada etapa e a taxa de passagem (dentro de cada etapa, vinda da etapa anterior). Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="mHFunnel"></div></div></div>
           </div>
         </div>
 

@@ -392,28 +392,30 @@ function hfPhrase(r,who,one,many){
 function renderHFunnel(id,t){
   const el=document.getElementById(id); if(!el) return;
   const d=derive(t);
+  /* [nome, valor, taxa que levou a esta etapa: [rótulo, valor, sujeito, verbo sing., verbo plural]] */
   const steps=[
-    ['Impressões','👀',t.im],['Cliques','👆',t.cl],['Visitas na página','📄',t.pv],['Visitas no checkout','🛒',t.ck],
-    ['Vendas Front','✅',t.vendas],['Vendas Upsell','⬆️',t.up],['Vendas Downsell','⬇️',t.down],['Vendas Ascensão','🚀',t.asc]];
-  const rates=[
-    ['CTR',d.ctr,'','clica','clicam'],['Connect Rate',d.cr,'','abre a página','abrem a página'],
-    ['Taxa de checkout',d.vischk,'','vai ao checkout','vão ao checkout'],['Taxa de compra',d.convchk,'','compra','compram'],
-    ['Taxa de upsell',d.tup,' compradores','leva','levam'],['Taxa de downsell',d.tdown,' compradores','leva','levam'],
-    ['Taxa de ascensão',d.tasc,' compradores','sobe','sobem']];
-  const n=steps.length, H=150, hMax=150, hMin=58;
+    ['Impressões',t.im,null],
+    ['Cliques',t.cl,['CTR',d.ctr,'','clica','clicam']],
+    ['Visitas na página',t.pv,['Connect',d.cr,'','abre a página','abrem a página']],
+    ['Visitas no checkout',t.ck,['Checkout',d.vischk,'','vai ao checkout','vão ao checkout']],
+    ['Vendas Front',t.vendas,['Compra',d.convchk,'','compra','compram']],
+    ['Vendas Upsell',t.up,['Upsell',d.tup,' compradores','leva','levam']],
+    ['Vendas Downsell',t.down,['Downsell',d.tdown,' compradores','leva','levam']],
+    ['Vendas Ascensão',t.asc,['Ascensão',d.tasc,' compradores','sobe','sobem']]];
+  const n=steps.length, H=150, hMax=150, hMin=92;
   const hs=steps.map((_,i)=>hMax-(hMax-hMin)*i/(n-1));   /* borda esquerda de cada etapa */
-  const names='<div class="hf-names">'+steps.map(s=>`<div>${s[0]}</div>`).join('')+'</div>';
   const shape='<div class="hf-shape">'+steps.map((s,i)=>{
-    const hl=hs[i], hr=i<n-1?hs[i+1]:hs[i]-12, tl=(H-hl)/2, tr=(H-hr)/2;
+    const hl=hs[i], hr=i<n-1?hs[i+1]:hs[i]-8, tl=(H-hl)/2, tr=(H-hr)/2;
     const clip=`polygon(0 ${tl}px,100% ${tr}px,100% ${H-tr}px,0 ${H-tl}px)`;
-    return `<div class="hf-seg" style="background:var(--hf${i+1});clip-path:${clip}"><div class="hf-ic">${s[1]}</div><div class="hf-num">${intf(s[2])}</div></div>`;
+    const r=s[2];
+    const rate=r?`<div class="hf-in-rate"><span class="hf-in-lbl">${r[0]}</span><span class="hf-in-val">${pct(r[1])}</span></div>`:'<div class="hf-in-rate hf-in-start"><span class="hf-in-lbl">início</span></div>';
+    return `<div class="hf-seg" style="background:var(--hf${i+1});clip-path:${clip}"><div class="hf-num">${intf(s[1])}</div>${rate}</div>`;
   }).join('')+'</div>';
-  const pills=rates.map((r,i)=>{
-    const left=((i+1)/n*100).toFixed(3);
-    return `<div class="hf-rate" style="left:${left}%"><span class="hf-pill"><span class="hf-arrow">→</span>${pct(r[1])}</span>
-      <div class="hf-rlbl"><b>${r[0]}</b><br>${hfPhrase(r[1],r[2],r[3],r[4])}</div></div>`;
-  }).join('');
-  el.innerHTML=names+shape+pills;
+  const names='<div class="hf-names">'+steps.map(s=>{
+    const r=s[2];
+    return `<div><div class="hf-name">${s[0]}</div><div class="hf-phrase">${r?hfPhrase(r[1],r[2],r[3],r[4]):'quem viu o anúncio'}</div></div>`;
+  }).join('')+'</div>';
+  el.innerHTML=shape+names;
 }
 
 /* ---------------- Visão macro (cards por nível do funil) ----------------
