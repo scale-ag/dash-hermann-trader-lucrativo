@@ -56,7 +56,7 @@ const salesActive = ()=> SALES.filter(s=>dateActive(s.d));
 /* Pós-front (Hotmart): up = Upsell, down = Downsell, asc = Ascensão (contagem
    de linhas como caem na planilha, parcelas inclusas); fatF/fatU/fatD/fatA =
    faturamento por papel do produto. */
-function newBucket(){return {sp:0,im:0,cl:0,pv:0,ck:0,vendas:0,vendasM:0,fat:0,
+function newBucket(){return {sp:0,im:0,cl:0,pv:0,ck:0,rc:0,vendas:0,vendasM:0,fat:0,
   up:0,down:0,asc:0,fatF:0,fatU:0,fatD:0,fatA:0};}
 function addSales(a,r){ a.vendas+=r.main; a.vendasM+=(r.main&&r.meta)?1:0; a.fat+=r.val;
   const k=r.k||(r.main?'front':'other');
@@ -68,7 +68,7 @@ function sumBucket(a,x){ Object.keys(a).forEach(k=>{ if(k!=='d'&&typeof x[k]==='
 function derive(a){
   const g=a.sp*taxf();
   return {gasto:g, impr:a.im, cliques:a.cl, pv:a.pv, ck:a.ck, vendas:a.vendas, fat:a.fat,
-    cpm:a.im?g/a.im*1000:null, ctr:a.im?a.cl/a.im:null, cpc:a.cl?g/a.cl:null,
+    cpm:a.im?g/a.im*1000:null, freq:a.rc?a.im/a.rc:null, ctr:a.im?a.cl/a.im:null, cpc:a.cl?g/a.cl:null,  /* freq = Impressões ÷ Alcance */
     cpv:a.pv?g/a.pv:null, cr:a.cl?a.pv/a.cl:null,               /* CR = Page Views / Cliques */
     cpic:a.ck?g/a.ck:null, vischk:a.pv?a.ck/a.pv:null,
     convlp:a.pv?a.vendas/a.pv:null,                             /* Compras front do escopo / Vis. Página */
@@ -84,19 +84,19 @@ function derive(a){
 }
 function buildAgg(fS,fM,dim){
   const m={}; const get=k=>m[k]||(m[k]=newBucket());
-  fM.forEach(r=>{const a=get(r[dim]); a.sp+=r.sp; a.im+=r.im; a.cl+=r.cl; a.pv+=r.pv; a.ck+=r.ck;});
+  fM.forEach(r=>{const a=get(r[dim]); a.sp+=r.sp; a.im+=r.im; a.cl+=r.cl; a.pv+=r.pv; a.ck+=r.ck; a.rc+=(r.rc||0);});
   fS.forEach(r=>{const a=get(r[dim]); addSales(a,r);});
   return m;
 }
 function totals(fS,fM){
   const a=newBucket();
-  fM.forEach(r=>{a.sp+=r.sp;a.im+=r.im;a.cl+=r.cl;a.pv+=r.pv;a.ck+=r.ck;});
+  fM.forEach(r=>{a.sp+=r.sp;a.im+=r.im;a.cl+=r.cl;a.pv+=r.pv;a.ck+=r.ck; a.rc+=(r.rc||0);});
   fS.forEach(r=>addSales(a,r));
   return a;
 }
 function daily(fS,fM){
   const days={}; const g=d=>days[d]||(days[d]=Object.assign({d},newBucket()));
-  fM.forEach(r=>{if(!r.d)return; const a=g(r.d); a.sp+=r.sp; a.im+=r.im; a.cl+=r.cl; a.pv+=r.pv; a.ck+=r.ck;});
+  fM.forEach(r=>{if(!r.d)return; const a=g(r.d); a.sp+=r.sp; a.im+=r.im; a.cl+=r.cl; a.pv+=r.pv; a.ck+=r.ck; a.rc+=(r.rc||0);});
   fS.forEach(r=>{if(!r.d)return; addSales(g(r.d),r);});
   return Object.values(days).sort((a,b)=>a.d<b.d?-1:1);
 }
@@ -408,12 +408,13 @@ function renderHFunnel(id,t){
     const hl=hs[i], hr=i<n-1?hs[i+1]:hs[i]-8, tl=(H-hl)/2, tr=(H-hr)/2;
     const clip=`polygon(0 ${tl}px,100% ${tr}px,100% ${H-tr}px,0 ${H-tl}px)`;
     const r=s[2];
-    const rate=r?`<div class="hf-in-rate"><span class="hf-in-lbl">${r[0]}</span><span class="hf-in-val">${pct(r[1])}</span></div>`:'<div class="hf-in-rate hf-in-start"><span class="hf-in-lbl">início</span></div>';
+    const rate=r?`<div class="hf-in-rate"><span class="hf-in-lbl">${r[0]}</span><span class="hf-in-val">${pct(r[1])}</span></div>`
+      :`<div class="hf-in-rate"><span class="hf-in-lbl" title="Frequência = Impressões ÷ Alcance">Freq.</span><span class="hf-in-val">${d.freq==null?'-':nf2.format(d.freq)}</span></div>`;
     return `<div class="hf-seg" style="background:var(--hf${i+1});clip-path:${clip}"><div class="hf-num">${intf(s[1])}</div>${rate}</div>`;
   }).join('')+'</div>';
   const names='<div class="hf-names">'+steps.map(s=>{
     const r=s[2];
-    return `<div><div class="hf-name">${s[0]}</div><div class="hf-phrase">${r?hfPhrase(r[1],r[2],r[3],r[4]):'quem viu o anúncio'}</div></div>`;
+    return `<div><div class="hf-name">${s[0]}</div><div class="hf-phrase">${r?hfPhrase(r[1],r[2],r[3],r[4]):(d.freq==null?'quem viu o anúncio':'cada pessoa viu ~'+nf1.format(d.freq)+' vezes')}</div></div>`;
   }).join('')+'</div>';
   el.innerHTML=shape+names;
 }

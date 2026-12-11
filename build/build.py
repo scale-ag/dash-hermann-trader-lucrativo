@@ -265,6 +265,8 @@ def process(meta_rows, sales_rows):
          "clicks": ["link clicks", "clicks", "cliques"],
          "pv": ["landing page views", "page views", "pageview", "landing"],
          "ck": ["checkouts initiated", "checkouts", "initiate checkout", "checkout"],
+         # Alcance (Reach) — base da Frequência = Impressões ÷ Alcance.
+         "reach": ["reach", "alcance"],
          # Link do criativo no Instagram (coluna acrescentada pelo cliente na aba
          # Meta Ads). Usada na aba Relatórios (Top/Piores anúncios) para linkar o
          # anúncio. Aliases cobrem variações do cabeçalho.
@@ -307,6 +309,7 @@ def process(meta_rows, sales_rows):
             "cl": to_float(cell(row, midx["clicks"])),
             "pv": to_float(cell(row, midx["pv"])),
             "ck": to_float(cell(row, midx["ck"])),
+            "rc": to_float(cell(row, midx["reach"])),
         })
 
     # ---------------- Aba COMPRADORES ----------------
