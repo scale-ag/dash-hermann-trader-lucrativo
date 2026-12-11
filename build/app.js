@@ -374,6 +374,44 @@ function convCharts(id1,id2,id3,dd){
      {label:'Taxa Compra',fn:x=>x.ck?+(x.vendasM/x.ck).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
 }
 
+
+/* ---------------- funil horizontal (visão simples) ----------------
+   8 etapas da esquerda p/ a direita, afinando como um funil; entre elas a taxa
+   de passagem + frase simples ("1 a cada 64 clicou"). Altura das etapas é fixa
+   (decrescente) — os volumes variam demais p/ serem proporcionais. */
+function hfPhrase(r,who,one,many){
+  /* r>=50%: "8 a cada 10 abrem"; abaixo: "1 a cada 7 compra" (arredonda 1/r) */
+  if(r==null||!isFinite(r)||r<=0) return 'ninguém ainda';
+  if(r>=0.95) return 'quase todos '+many;
+  if(r>=0.5) return Math.round(r*10)+' a cada 10'+who+' '+many;
+  return '1 a cada '+nf0.format(Math.round(1/r))+who+' '+one;
+}
+function renderHFunnel(id,t){
+  const el=document.getElementById(id); if(!el) return;
+  const d=derive(t);
+  const steps=[
+    ['Impressões','👀',t.im],['Cliques','👆',t.cl],['Visitas na página','📄',t.pv],['Visitas no checkout','🛒',t.ck],
+    ['Vendas Front','✅',t.vendas],['Vendas Upsell','⬆️',t.up],['Vendas Downsell','⬇️',t.down],['Vendas Ascensão','🚀',t.asc]];
+  const rates=[
+    ['CTR',d.ctr,'','clica','clicam'],['Connect Rate',d.cr,'','abre a página','abrem a página'],
+    ['Taxa de checkout',d.vischk,'','vai ao checkout','vão ao checkout'],['Taxa de compra',d.convchk,'','compra','compram'],
+    ['Taxa de upsell',d.tup,' compradores','leva','levam'],['Taxa de downsell',d.tdown,' compradores','leva','levam'],
+    ['Taxa de ascensão',d.tasc,' compradores','sobe','sobem']];
+  const n=steps.length, H=150, hMax=150, hMin=58;
+  const hs=steps.map((_,i)=>hMax-(hMax-hMin)*i/(n-1));   /* borda esquerda de cada etapa */
+  const names='<div class="hf-names">'+steps.map(s=>`<div>${s[0]}</div>`).join('')+'</div>';
+  const shape='<div class="hf-shape">'+steps.map((s,i)=>{
+    const hl=hs[i], hr=i<n-1?hs[i+1]:hs[i]-12, tl=(H-hl)/2, tr=(H-hr)/2;
+    const clip=`polygon(0 ${tl}px,100% ${tr}px,100% ${H-tr}px,0 ${H-tl}px)`;
+    return `<div class="hf-seg" style="background:var(--hf${i+1});clip-path:${clip}"><div class="hf-ic">${s[1]}</div><div class="hf-num">${intf(s[2])}</div></div>`;
+  }).join('')+'</div>';
+  const pills=rates.map((r,i)=>{
+    const left=((i+1)/n*100).toFixed(3);
+    return `<div class="hf-rate" style="left:${left}%"><span class="hf-pill"><span class="hf-arrow">→</span>${pct(r[1])}</span>
+      <div class="hf-rlbl"><b>${r[0]}</b><br>${hfPhrase(r[1],r[2],r[3],r[4])}</div></div>`;
+  }).join('');
+  el.innerHTML=names+shape+pills;
+}
 /* ---------------- PAGE 1: Visão Geral ---------------- */
 function renderGeral(){
   const fM=metaActive(), fS=salesActive();          // fS = todas as vendas do funil
@@ -381,6 +419,7 @@ function renderGeral(){
   const pw=prevWindow();
   const tp = pw ? totals(SALES.filter(s=>inRange(s.d,pw.from,pw.to)), META.filter(m=>inRange(m.d,pw.from,pw.to))) : null;
   renderFunnel('geralFunnel', funnelSteps(t, tp));
+  renderHFunnel('gHFunnel', t);
   const dd=daily(fS,fM);
   convCharts('gCpmCtr','gCrVis','gConv', dd);
   comboChart('gCombo', dd);
@@ -421,6 +460,7 @@ function renderMeta(){
   const t=totals(fS,fM), d=derive(t);
   const pw=prevWindow(); const tp = pw ? metaPrevTotals(pw) : null;
   renderFunnel('metaFunnel', funnelSteps(t, tp));
+  renderHFunnel('mHFunnel', t);
 
   const dd=daily(fS,fM);
   convCharts('mCpmCtr','mCrVis','mConv', dd);

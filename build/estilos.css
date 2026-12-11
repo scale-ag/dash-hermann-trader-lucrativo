@@ -286,3 +286,26 @@
   #updBanner{left:18px; right:18px; justify-content:space-between}
   #updBanner span{white-space:normal}
 }
+
+  /* ---------- Funil horizontal (visão simples, abaixo da tabela diária) ---------- */
+  .hfunnel-wrap{padding:14px 15px 16px; border-top:1px solid var(--border)}
+  .hfunnel-wrap h3{margin:0 0 2px}
+  .hfunnel-scroll{overflow-x:auto}
+  .hfunnel{position:relative; min-width:1040px; padding-bottom:96px}
+  .hf-names,.hf-shape{display:flex}
+  .hf-names>div{flex:1; text-align:center; font-size:11.5px; font-weight:600; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.04em; padding:0 4px 6px; line-height:1.25;
+    height:36px; display:flex; align-items:flex-end; justify-content:center}
+  .hf-shape{height:150px}
+  .hf-seg{flex:1; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--hf-text); text-align:center; border-right:2px dashed rgba(255,255,255,.55)}
+  .hf-seg:last-child{border-right:none}
+  .hf-seg .hf-num{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1}
+  .hf-seg .hf-ic{font-size:18px; line-height:1; margin-bottom:4px}
+  .hf-rate{position:absolute; top:200px; transform:translateX(-50%); width:122px; text-align:center}
+  .hf-rate:before{content:""; position:absolute; left:50%; top:-14px; height:14px; border-left:2px dashed var(--border)}
+  .hf-pill{display:inline-block; background:var(--hf-pill-bg); color:var(--hf-pill-text); border:2px solid var(--border);
+    border-radius:999px; padding:3px 10px; font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .hf-pill .hf-arrow{opacity:.55; margin-right:3px}
+  .hf-rlbl{font-size:10.5px; color:var(--muted); margin-top:3px; line-height:1.25}
+  .hf-rlbl b{color:var(--text)}

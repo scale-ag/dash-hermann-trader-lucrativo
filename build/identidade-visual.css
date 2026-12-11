@@ -26,6 +26,10 @@
   /* tags/pills de valor (CAC azul leve, ROAS dourado — nada de mostarda) */
   --pill-cac:#3B5BDB; --pill-cac-bg:rgba(59,91,219,.10);
   --pill-roas:#B7791F; --pill-roas-bg:rgba(183,121,31,.12);
+  /* funil horizontal (visão simples): 8 etapas, frio -> quente */
+  --hf1:#22B8CF; --hf2:#20C997; --hf3:#51CF66; --hf4:#94D82D;
+  --hf5:#FCC419; --hf6:#FF922B; --hf7:#FF8787; --hf8:#CC5DE8;
+  --hf-text:#0B1220; --hf-pill-bg:#FFFFFF; --hf-pill-text:#0B1220;
 }
 
 /* ------------------------------ TEMA ESCURO (padrão) ----------------------- */
@@ -63,4 +67,8 @@
   /* tags/pills de valor (CAC azul leve, ROAS dourado — parecido com a tag "Automático") */
   --pill-cac:#60A5FA; --pill-cac-bg:rgba(96,165,250,.14);
   --pill-roas:#FBBF24; --pill-roas-bg:rgba(251,191,36,.14);
+  /* funil horizontal (visão simples): 8 etapas, frio -> quente */
+  --hf1:#22D3EE; --hf2:#2DD4BF; --hf3:#4ADE80; --hf4:#A3E635;
+  --hf5:#FACC15; --hf6:#FB923C; --hf7:#F87171; --hf8:#C084FC;
+  --hf-text:#0B1220; --hf-pill-bg:#0F172A; --hf-pill-text:#F8FAFC;
 }
