@@ -71,8 +71,8 @@ function derive(a){
     cpm:a.im?g/a.im*1000:null, ctr:a.im?a.cl/a.im:null, cpc:a.cl?g/a.cl:null,
     cpv:a.pv?g/a.pv:null, cr:a.cl?a.pv/a.cl:null,               /* CR = Page Views / Cliques */
     cpic:a.ck?g/a.ck:null, vischk:a.pv?a.ck/a.pv:null,
-    convlp:a.pv?a.vendasM/a.pv:null,                            /* Vendas(Meta) / Page Views */
-    convchk:a.ck?a.vendasM/a.ck:null,                           /* Vendas(Meta) / Checkouts */
+    convlp:a.pv?a.vendas/a.pv:null,                             /* Compras front do escopo / Vis. Página */
+    convchk:a.ck?a.vendas/a.ck:null,                            /* Compras front do escopo / Checkouts */
     cac:a.vendas?g/a.vendas:null, roas:g?a.fat/g:null, ticket:a.vendas?a.fat/a.vendas:null,
     up:a.up, down:a.down, asc:a.asc,
     tup:a.vendas?a.up/a.vendas:null, tdown:a.vendas?a.down/a.vendas:null, tasc:a.vendas?a.asc/a.vendas:null,
@@ -370,8 +370,8 @@ function convCharts(id1,id2,id3,dd){
      {label:'CTR',fn:x=>x.im?+(x.cl/x.im).toFixed(4):null,color:cvar('--chart-ctr'),fmt:'pct',axis:'R'}], {L:{fmt:'brl'},R:{fmt:'pct'}});
   multiLine(id2, dd, [{label:'Connect Rate',fn:x=>x.cl?+(x.pv/x.cl).toFixed(4):null,color:cvar('--chart-cr'),fmt:'pct',axis:'L'},
      {label:'Taxa Checkout',fn:x=>x.pv?+(x.ck/x.pv).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
-  multiLine(id3, dd, [{label:'Conv. LP',fn:x=>x.pv?+(x.vendasM/x.pv).toFixed(4):null,color:cvar('--chart-convlp'),fmt:'pct',axis:'L'},
-     {label:'Taxa Compra',fn:x=>x.ck?+(x.vendasM/x.ck).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
+  multiLine(id3, dd, [{label:'Conv. LP',fn:x=>x.pv?+(x.vendas/x.pv).toFixed(4):null,color:cvar('--chart-convlp'),fmt:'pct',axis:'L'},
+     {label:'Taxa Compra',fn:x=>x.ck?+(x.vendas/x.ck).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
 }
 
 
@@ -382,6 +382,7 @@ function convCharts(id1,id2,id3,dd){
 function hfPhrase(r,who,one,many){
   /* r>=50%: "8 a cada 10 abrem"; abaixo: "1 a cada 7 compra" (arredonda 1/r) */
   if(r==null||!isFinite(r)||r<=0) return 'ninguém ainda';
+  if(r>1.05) return 'mais vendas do que'+(who||' pessoas na etapa anterior')+(who?' do Front':'');
   if(r>=0.95) return 'quase todos '+many;
   if(r>=0.5) return Math.round(r*10)+' a cada 10'+who+' '+many;
   return '1 a cada '+nf0.format(Math.round(1/r))+who+' '+one;

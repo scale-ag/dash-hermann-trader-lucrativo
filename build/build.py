@@ -396,9 +396,12 @@ def process(meta_rows, sales_rows):
                 # Herda a atribuição da compra front do mesmo comprador.
                 camp, adset, ad, mt = f["camp"], f["adset"], f["ad"], f["meta"]
                 linked = 1
-        # Entra no funil: front, OU par campanha+anúncio do Meta, OU comprador
-        # que também comprou o front (vínculo por e-mail).
-        if not (main or r["meta"] or linked):
+        # Visão Geral = TUDO: toda venda paga dos produtos do funil (front,
+        # upsell, downsell, ascensão), rastreada ou não. Produtos fora do funil
+        # (kind "other") só entram se casarem com um anúncio do Meta.
+        # A aba Meta Ads filtra depois por meta=1 (UTM própria ou front do
+        # mesmo e-mail atribuído ao Meta).
+        if kind == "other" and not (r["meta"] or linked):
             continue
         row = r["row"]
         sales.append({

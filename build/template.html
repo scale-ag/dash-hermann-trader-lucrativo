@@ -72,13 +72,13 @@
         <h2 class="sec-title">Funil &amp; evolução diária</h2>
         <div class="grid funnel-grid">
           <div class="card"><div class="funnel" id="geralFunnel"></div>
-            <p class="note">Vendas e Faturamento = <b>totais</b> (todas as vendas). Compras Front/CAC/Ticket = produto principal (<span id="mainProdNoteG"></span>); Upsell, Downsell e Ascensão ligados à compra front pelo <b>e-mail</b> do comprador; Taxa de Compra e Conv. LP = <b>só Meta Ads</b>.</p>
+            <p class="note"><b>Visão Geral = tudo:</b> todas as vendas aprovadas (Front, Upsell, Downsell e Ascensão), com ou sem rastreio — inclui orgânico. Gasto/Impressões/Cliques/Visitas/Checkouts vêm do Meta Ads. Compras Front/CAC/Ticket = produto principal (<span id="mainProdNoteG"></span>).</p>
           </div>
           <div class="panel">
             <div class="panel-chart"><h3>Evolução diária</h3><p class="hint">Vendas (barras) · Gasto (vermelha) · Faturamento (verde) · ROAS (linha preta, eixo próprio). Vendas/Faturamento = totais.</p><div class="chart-box"><canvas id="gCombo"></canvas></div></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="gDaily"></table></div>
-            <p class="note" style="padding:10px 15px 12px">Vendas e Faturamento = <b>totais</b> (todas as vendas). Taxa de Compra e Conv. LP consideram <b>apenas Meta Ads</b>. ROAS Front = front · ROAS Funil = front+upsell+downsell · ROAS Total = + ascensão. Heatmap por coluna · último dia no topo · clique numa data para filtrar (Ctrl = várias).</p>
-            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Vendas = <b>todas</b> (inclui orgânico); Taxa de compra = <b>só Meta Ads</b> (para o funil 100% Meta, veja a aba Meta Ads). Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="gHFunnel"></div></div></div>
+            <p class="note" style="padding:10px 15px 12px">Vendas e Faturamento = <b>todas</b> (inclui orgânico). ROAS Front = front · ROAS Funil = front+upsell+downsell · ROAS Total = + ascensão. Heatmap por coluna · último dia no topo · clique numa data para filtrar (Ctrl = várias).</p>
+            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Vendas = <b>todas</b> (inclui orgânico) — para o funil só do tráfego, veja a aba Meta Ads. Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="gHFunnel"></div></div></div>
           </div>
         </div>
 
@@ -86,7 +86,7 @@
         <div class="funnel-charts">
           <div class="card"><h3>CPM e CTR por dia</h3><p class="hint">CPM (R$, esq.) · CTR (%, dir.)</p><div class="chart-box chart-sm"><canvas id="gCpmCtr"></canvas></div></div>
           <div class="card"><h3>Connect Rate e Taxa de Checkout por dia</h3><p class="hint">Connect Rate = Vis. Página/Cliques · Taxa Checkout = Checkouts/Vis. Página</p><div class="chart-box chart-sm"><canvas id="gCrVis"></canvas></div></div>
-          <div class="card"><h3>Conv. LP e Taxa de Compra por dia</h3><p class="hint">Conv. LP = Compras/Vis. Página · Taxa Compra = Compras/Checkouts (Meta)</p><div class="chart-box chart-sm"><canvas id="gConv"></canvas></div></div>
+          <div class="card"><h3>Conv. LP e Taxa de Compra por dia</h3><p class="hint">Conv. LP = Compras/Vis. Página · Taxa Compra = Compras/Checkouts (todas as compras)</p><div class="chart-box chart-sm"><canvas id="gConv"></canvas></div></div>
           <div class="card" style="padding:0"><div style="padding:14px 15px 4px"><h3>Vendas por produto</h3><p class="hint" style="margin:0"><span id="mainProdNoteProdG"></span> = 100% · demais em % (todas as vendas)</p></div><div class="tbl-wrap" style="max-height:190px"><table class="dt" id="gProd"></table></div></div>
         </div>
       </div>
@@ -102,7 +102,7 @@
             <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Vendas (barras) · Gasto (vermelha) · Faturamento (verde) · ROAS (linha preta, eixo próprio) — só Meta Ads.</p><div class="chart-box"><canvas id="mCombo"></canvas></div></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="tDaily"></table></div>
             <p class="note" style="padding:10px 15px 12px">Todos os valores consideram <b>apenas Meta Ads</b>. Heatmap por coluna · último dia no topo · clique numa data para filtrar (Ctrl = várias).</p>
-            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Só Meta Ads. Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="mHFunnel"></div></div></div>
+            <div class="hfunnel-wrap"><h3>Funil de vendas · do anúncio à ascensão</h3><p class="hint">Só tráfego Meta Ads: vendas com UTM do anúncio ou cujo comprador fez o Front por um anúncio (cruzamento por e-mail). Quantas pessoas chegam em cada etapa e quantas passam para a próxima (bolinhas). Upsell, Downsell e Ascensão = em relação a quem comprou o Front.</p><div class="hfunnel-scroll"><div class="hfunnel" id="mHFunnel"></div></div></div>
           </div>
         </div>
 
