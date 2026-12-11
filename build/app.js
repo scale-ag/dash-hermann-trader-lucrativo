@@ -270,32 +270,34 @@ function kpiCard(k){ return `<div class="kpi ${k.hero?'hero':''}"><div class="kl
 /* ---------------- colunas das tabelas ---------------- */
 /* Funil VSL: Anúncio > Página > VSL > Checkout > Compra (+ Upsell/Downsell/Ascensão) */
 const METRIC_COLS=[
-  {key:'gasto',label:'Gasto',type:'brl',heat:'gasto'},   /* heatmap vermelho */
-  {key:'cpm',label:'CPM',type:'brl'},
-  {key:'cpc',label:'CPC',type:'brl'},
-  {key:'ctr',label:'CTR',type:'pct'},
-  {key:'cpv',label:'Custo/Vis. Página',type:'brl',w:120},
-  {key:'cr',label:'Connect Rate',type:'pct',w:110},
-  {key:'ck',label:'Checkouts Inic.',type:'int',w:110},
-  {key:'cpic',label:'Custo/Checkout',type:'brl',w:115},
-  {key:'vischk',label:'Taxa Checkout',type:'pct',w:110},
-  {key:'vendas',label:'Compras Front',type:'int',w:110},
-  {key:'cac',label:'CAC',type:'brl'},
-  {key:'convchk',label:'Taxa Compra',type:'pct',w:100},
-  {key:'convlp',label:'Conv. LP',type:'pct'},
-  {key:'roasF',label:'ROAS Front',type:'roas',w:95},
-  {key:'up',label:'Upsell',type:'int'},
-  {key:'tup',label:'Taxa Upsell',type:'pct',w:95},
-  {key:'down',label:'Downsell',type:'int'},
-  {key:'tdown',label:'Taxa Downsell',type:'pct',w:110},
-  {key:'roasFun',label:'ROAS Funil',type:'roas',w:95},
-  {key:'asc',label:'Ascensão',type:'int'},
-  {key:'tasc',label:'Taxa Ascensão',type:'pct',w:110},
-  {key:'fat',label:'Faturamento',type:'brl',heat:'fat',w:120},  /* heatmap verde */
-  {key:'roasT',label:'ROAS Total',type:'roas',heat:'roas',w:95}, /* heatmap amarelo */
+  {key:'gasto',label:'Gasto',heat:'gasto',type:'brl'},   /* heatmap vermelho */
+  {key:'cpm',label:'CPM',heat:'gasto',type:'brl'},
+  {key:'cpc',label:'CPC',heat:'gasto',type:'brl'},
+  {key:'ctr',label:'CTR',heat:'fat',type:'pct'},
+  {key:'cpv',label:'Custo/Vis. Página',heat:'gasto',type:'brl',w:120},
+  {key:'cr',label:'Connect Rate',heat:'fat',type:'pct',w:110},
+  {key:'ck',label:'Checkouts Inic.',heat:'fat',type:'int',w:110},
+  {key:'cpic',label:'Custo/Checkout',heat:'gasto',type:'brl',w:115},
+  {key:'vischk',label:'Taxa Checkout',heat:'fat',type:'pct',w:110},
+  {key:'vendas',label:'Compras Front',heat:'fat',type:'int',w:110},
+  {key:'cac',label:'CAC',heat:'gasto',type:'brl'},
+  {key:'convchk',label:'Taxa Compra',heat:'fat',type:'pct',w:100},
+  {key:'convlp',label:'Conv. LP',heat:'fat',type:'pct'},
+  {key:'roasF',label:'ROAS Front',heat:'roas',type:'roas',w:95},
+  {key:'up',label:'Upsell',heat:'fat',type:'int'},
+  {key:'tup',label:'Taxa Upsell',heat:'fat',type:'pct',w:95},
+  {key:'down',label:'Downsell',heat:'fat',type:'int'},
+  {key:'tdown',label:'Taxa Downsell',heat:'fat',type:'pct',w:110},
+  {key:'roasFun',label:'ROAS Funil',heat:'roas',type:'roas',w:95},
+  {key:'asc',label:'Ascensão',heat:'fat',type:'int'},
+  {key:'tasc',label:'Taxa Ascensão',heat:'fat',type:'pct',w:110},
+  {key:'fat',label:'Faturamento',heat:'fat',type:'brl',w:120},  /* heatmap verde */
+  {key:'roasT',label:'ROAS Total',heat:'roas',type:'roas',w:95}, /* heatmap amarelo */
 ];
 const DAILY_COLS=[{key:'date',label:'Data',type:'date'},{key:'wd',label:'Dia',type:'dim',w:64}].concat(METRIC_COLS);
-const HCOLS=[{key:'dim',label:'',type:'dim',big:true}].concat(METRIC_COLS.map(c=>{const o={...c}; delete o.heat; return o;}));
+/* Heatmap em todas as colunas: custos em vermelho (maior = pior), volumes/taxas
+   em verde e ROAS em amarelo (maior = melhor). */
+const HCOLS=[{key:'dim',label:'',type:'dim',big:true}].concat(METRIC_COLS.map(c=>({...c})));
 function metricCells(x,d){
   return {gasto:d.gasto, cpm:d.cpm, cpc:d.cpc, ctr:d.ctr, cpv:d.cpv, cr:d.cr, ck:x.ck, cpic:d.cpic,
     vischk:d.vischk, vendas:x.vendas, cac:d.cac, convchk:d.convchk, convlp:d.convlp, roasF:d.roasF,
