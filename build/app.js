@@ -425,23 +425,23 @@ function renderMacro(id,t,fS,scope){
   const fFun=t.fatF+t.fatU+t.fatD, fTot=fFun+t.fatA;
   const vFun=t.vendas+t.up+t.down, vTot=vFun+t.asc;
   const R=x=>g?x/g:null, invTxt=taxOn?'c/ imposto':'sem imposto';
-  const card=(lbl,val,sub,tier,neg)=>`<div class="mcard ${tier||''}"><div class="ml">${lbl}</div><div class="mv${neg?' neg':''}">${val}</div><div class="ms">${sub||''}</div></div>`;
-  const lucro=(lbl,f,tier)=>{const l=f-g; return card(lbl,brl(l),(l<0?'<span class="neg-tag">negativo</span> · ':'')+'faturamento − invest. '+invTxt,tier,l<0);};
+  const card=(lbl,val,sub,tier,neg)=>`<div class="mcard ${tier||''}" title="${lbl}: ${String(sub||'').replace(/<[^>]+>/g,'').replace(/"/g,'')}"><div class="ml">${lbl}</div><div class="mv${neg?' neg':''}">${val}</div><div class="ms">${sub||''}</div></div>`;
+  const lucro=(lbl,f,tier)=>{const l=f-g; return card(lbl,brl(l),(l<0?'<span class="neg-tag">negativo</span> · ':'')+'fat. − invest. '+invTxt,tier,l<0);};
   const row=(title,cards)=>`<div class="macro-row-title">${title}</div><div class="macro-row${cards.length===5?' r5':''}">${cards.join('')}</div>`;
   let origem;
   if(scope==='geral'){
     const fm=fS.filter(s=>s.main&&s.meta).length, fo=t.vendas-fm;
-    origem=card('Origem das vendas Front',intf(fm)+' Meta','<b>'+intf(fo)+'</b> sem rastreio/orgânico · '+pct(t.vendas?fm/t.vendas:null)+' via Meta Ads');
+    origem=card('Origem das vendas Front',intf(fm)+' Meta','<b>'+intf(fo)+'</b> sem rastreio · '+pct(t.vendas?fm/t.vendas:null)+' via Meta');
   } else {
     const lk=fS.filter(s=>s.lk).length;
-    origem=card('Cruzamento por e-mail',intf(lk)+' vendas','up/down/ascensão sem UTM própria, ligadas ao Front que veio do anúncio');
+    origem=card('Cruzamento por e-mail',intf(lk)+' vendas','up/down/asc. ligadas ao Front do anúncio');
   }
   el.innerHTML=
     row('Investimento · ticket médio',[
       card('Investimento gerenciador',brl(inv),'sem imposto'),
       card('Investimento c/ imposto',brl(invTax),'imposto Meta +'+nf2.format((TAX-1)*100)+'%'),
-      card('Ticket Méd. Funil',brl(d.ticketFun),'front + up + down ÷ compradores do Front','t-funil'),
-      card('Ticket Méd. c/ Ascensão',brl(d.ticketAsc),'front + up + down + ascensão ÷ compradores do Front','t-total'),
+      card('Ticket Méd. Funil',brl(d.ticketFun),'(front+up+down) ÷ compradores','t-funil'),
+      card('Ticket Méd. c/ Ascensão',brl(d.ticketAsc),'(+ ascensão) ÷ compradores','t-total'),
       origem])+
     row('Só Front',[
       card('Vendas Front',intf(t.vendas),'CAC <b>'+brl(d.cac)+'</b>','t-front'),
@@ -451,7 +451,7 @@ function renderMacro(id,t,fS,scope){
     row('Front + Upsell + Downsell',[
       card('Vendas Front + Up + Down',intf(vFun),'<b>'+intf(t.vendas)+'</b> front · <b>'+intf(t.up)+'</b> up · <b>'+intf(t.down)+'</b> down','t-funil'),
       card('Faturamento Front + Up + Down',brl(fFun),'<b>'+brl(t.fatU)+'</b> up · <b>'+brl(t.fatD)+'</b> down','t-funil'),
-      card('ROAS Front + Up + Down',roasf(R(fFun)),'com upsell e downsell · '+invTxt,'t-funil'),
+      card('ROAS Front + Up + Down',roasf(R(fFun)),'com up e down · '+invTxt,'t-funil'),
       lucro('Lucro Front + Up + Down',fFun,'t-funil')])+
     row('Front + Upsell + Downsell + Ascensão',[
       card('Vendas Totais',intf(vTot),'front + up + down + <b>'+intf(t.asc)+'</b> ascensão','t-total'),
