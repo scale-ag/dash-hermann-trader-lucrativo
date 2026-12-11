@@ -1,8 +1,8 @@
 # CLAUDE.md — Dashboard de Controle de Tráfego Pago (TEMPLATE)
 
 > Este arquivo é lido automaticamente pelo Claude Code ao abrir o repositório.
-> **TEMPLATE** — configurado para o cliente **<<PREENCHER: nome do cliente>>**
-> (funil "<<PREENCHER: nome do funil/lançamento>>", sigla `<<PREENCHER: sigla do funil usada nas campanhas>>`).
+> Configurado para o cliente **Hermann Greb**
+> (funil "Desafio Trader Lucrativo", sigla `DTL`).
 > A engine (`build/template.html`, `build/build.py`, `build/app.js`, CSS,
 > `ia-worker/worker.js`, workflows) é genérica e não deve ser editada por
 > cliente; os valores do cliente ficam em **`build/config.py`** (config do funil)
@@ -74,83 +74,88 @@ via CDN) publicado no **GitHub Pages**, que cruza o gerenciador **Meta Ads** com
 de **Compradores** e se atualiza a cada ~30 min (build na nuvem via GitHub Actions,
 disparado pelo cron-job.org). **Somente leitura** das planilhas.
 
-- **URL pública:** `<<PREENCHER: URL do GitHub Pages, ex.: https://<owner>.github.io/<repo>/>>`
-- **Cliente/projeto:** <<PREENCHER: nome do cliente — nome do funil/lançamento>>
+- **URL pública:** `https://scale-ag.github.io/dash-hermann-trader-lucrativo/`
+- **Cliente/projeto:** Hermann Greb — Desafio Trader Lucrativo (subtítulo "Funil VSL")
   (rótulos exibidos vêm de `CLIENT_NAME`/`CLIENT_SUB` em `build/config.py`)
-- **Tipo de funil:** lançamento pago / tráfego direto (não há etapa de Leads/MQL) —
-  `Gasto → Impressões → Cliques → Page Views → Checkouts → Vendas → Faturamento`
+- **Tipo de funil:** venda direta VSL (o "lead" já é a compra do front) —
+  `Anúncio → Página → VSL → Checkout → Compra (front) → Upsell/Downsell → Ascensão`
 
 ## Fontes de dados (Google Sheets)
 
-Leitura via export CSV, **somente leitura**. Por padrão Meta Ads e Compradores
-ficam na mesma planilha (mudam só os gids); se o cliente usar duas planilhas,
-preencha também `SPREADSHEET_ID_SALES` em `build/config.py`.
+Leitura via export CSV, **somente leitura** (nunca modificar as planilhas).
+Meta Ads e Compradores ficam em **planilhas separadas**.
 
 | Fonte | Planilha (`SPREADSHEET_ID*`) | gid | Aba |
 |-------|------------------------------|-----|-----|
-| **Meta Ads** | `<<PREENCHER: SPREADSHEET_ID>>` | `<<PREENCHER: GID_META>>` | <<PREENCHER: nome da aba Meta Ads>> |
-| **Compradores** | `<<PREENCHER: SPREADSHEET_ID_SALES ou o mesmo SPREADSHEET_ID>>` | `<<PREENCHER: GID_SALES>>` | <<PREENCHER: nome da aba de Compradores/Vendas>> |
+| **Meta Ads** | `1i2qU4Xwfy3M1bpThUyh7A8C4e5dGrbILPss_okqq-7E` | `0` | QUERIES META TRADER LUCRATIVO (**só esta aba**) |
+| **Compradores** | `1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE` | `1313255428` | hotmart (**só esta aba**) |
 
 **Colunas reais — Meta Ads** (o `header_index` do `build.py` casa por nome, a
 ordem não importa):
-<<PREENCHER: lista das colunas da aba Meta Ads, ex.: Day · Campaign Name · Ad Set Name · Ad Name · Amount Spent · Impressions · Link Clicks · Landing Page Views · Checkouts Initiated>>
+Day · Campaign Name · Ad Set Name · Ad Name · Amount Spent · Impressions · Link Clicks · Landing Page Views · Checkouts Initiated · Reach
 
-**Colunas reais — Compradores** (as usadas pelo build: data, nome, e-mail,
-produto, valor/faturamento, utm_campaign, utm_medium, coluna de `AD_UTM_COLUMN`,
-status se houver):
-<<PREENCHER: lista das colunas da aba de Compradores e qual delas é a receita>>
+**Colunas reais — Compradores (hotmart):**
+Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM Campaign · UTM Content · Status · Faturamento · SCK · SRC · Source · Campaign · Medium · content
+— receita = **Faturamento** (`R$ 1.490,71`), valor da linha como cai na planilha.
 
-### Pontos de atenção deste cliente
+### Pontos de atenção deste cliente (verificado em 11/12/2026)
 
-<<PREENCHER: particularidades verificadas na planilha (data da verificação) —
-ex.: qual coluna UTM carrega o Ad Name e quantos valores batem com o Meta,
-janelas de data sem sobreposição, ausência de coluna de status, coluna de
-receita (bruta/líquida), ausência da coluna de permalink do criativo, abas que
-NÃO devem ser usadas. Apague este bloco se não houver nada a registrar.>>
+- **Datas** de Compradores em `DD-MM-AAAA HH:MM` — o build usa só a data (hora ignorada).
+- **Status:** só conta **`APPROVED`** (`PAID_STATUSES`). A Hotmart grava a mesma venda
+  2× — uma linha `APPROVED` e, depois da garantia, outra `COMPLETED`; contar as duas
+  duplicaria as vendas.
+- **Ad Name** vem em `UTM Content` (237 valores batem com o Meta; demais colunas 0);
+  `UTM Campaign` = Campaign Name. As colunas `Source/Campaign/Medium/content` são de um
+  rastreio antigo (sigla `DTB`, jun–jul/2026) e **não** são usadas.
+- **Ascensão em parcelas** (parcelamento inteligente Hotmart): linhas de R$ 24,75 /
+  R$ 124,75 entram **como caem na planilha** (cada linha conta, pelo valor da parcela).
+- Aba Meta começa em 24/11/2026; Compradores tem histórico desde 2026 (+1 linha de teste de 2017).
+- Abas que **NÃO** devem ser usadas: `BM1`, `BM2` (Meta) e `Db`, `2aca465`, `F35qra8C`,
+  `Cópia de hotmart` (Compradores).
 
 ### Critério de MQL
 
-Funil de lançamento pago sem etapa de Leads/MQL. <<PREENCHER: confirmar com o
-gestor se há critério de MQL; se não houver, manter "não há etapa de MQL nesta dashboard".>>
+Funil VSL de venda direta — não há etapa de MQL nesta dashboard.
 
 URL de export CSV: `https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/export?format=csv&gid={GID}`
 
-### Métricas do funil (`build.py` + `template.html`)
-`Gasto → Impressões → Cliques → Page Views → Checkouts → Vendas → Faturamento`
+### Métricas do funil (`build.py` + `app.js`) — todas as tabelas
+Gasto · CPM · CPC · CTR · Custo por Visualização de Página · Connect Rate (Vis. Página/Cliques) ·
+Checkouts Iniciados · Custo por Checkout · Taxa de Checkout (Checkouts/Vis. Página) ·
+Compras Front · CAC · Taxa de Compra (Compras/Checkouts) · Conv. LP (Compras/Vis. Página) ·
+ROAS Front · Upsell · Taxa Upsell (Upsell/Front) · Downsell · Taxa Downsell (Downsell/Front) ·
+ROAS Funil (front+upsell+downsell) · Ascensão · Taxa Ascensão (Ascensão/Front) ·
+Faturamento · ROAS Total (com ascensão).
 
-Gasto · Impressões · CPM · Cliques · CPC · CTR · Page Views · CPV · CR (Cliques/PageViews) ·
-Checkouts · CPIC · VisCHK (Checkouts/PageViews) · Vendas · CAC (Gasto/Vendas) ·
-ConvCHK (Vendas/Checkouts) · Faturamento · ROAS (Faturamento/Gasto) · Ticket (Faturamento/Vendas).
+> A engine (`build.py`, `app.js`, `template.html`, `estilos.css`) foi **estendida para
+> este cliente** (datas DD-MM-AAAA, `PAID_STATUSES`, papéis de produto
+> up/down/asc, vínculo por e-mail e as métricas acima). Os novos campos de
+> `config.py` são opcionais — sem eles a engine se comporta como o template.
 
 ### Produto principal / atribuição
-- **Produto principal** = `MAIN_PRODUCT_PREFIX` (definido em `build/config.py`) —
-  neste cliente: <<PREENCHER: nome do produto principal como aparece na planilha>>.
-  Base de **Vendas / CAC / ConvCHK / Ticket**.
-- **Faturamento / ROAS** = soma de **todos os produtos** do funil (orderbumps/upsells).
-- Uma venda entra no funil se: é o produto principal **OU** a combinação
-  **`utm_campaign` + coluna de `AD_UTM_COLUMN`** (campanha + anúncio) casa com uma
-  linha real do Meta (captura orderbumps/upsells que carregam a UTM do anúncio). O
-  match exige campanha **e** anúncio juntos — nomes de anúncio (`AD01`, `AD02`...)
-  podem se repetir entre campanhas diferentes; casar só pelo nome do anúncio
-  atribuiria a venda à campanha errada. Quando casa, a venda herda a
-  campanha/conjunto **reais do Meta** (fica na mesma linha do gasto nas tabelas) e
-  recebe `meta=1` (é o que a aba Meta Ads considera tráfego pago). Vendas de outros
-  funis (UTM/produto não relacionados) ficam de fora. Só conta status pago (ou todas
-  as linhas, se `COUNT_ALL_AS_PAID = True`).
-- <<PREENCHER: regra de atribuição específica deste cliente, se diferente da padrão acima; senão apague esta linha.>>
-- Se não houver coluna de Receita, não há Receita/ROAS/Ticket — ajuste o texto desta
-  seção se o cliente tiver uma regra diferente.
+- **Front** = `MAIN_PRODUCT_PREFIX = "trader lucrativo"` → *Trader Lucrativo - Método Hermann Greb* (R$ 297).
+  Base de **Compras Front / CAC / Taxa de Compra / Ticket**.
+- **Upsell** = *DNA Expert 6 meses* (`UPSELL_PREFIX`) · **Downsell** = *DNA Expert 3 meses*
+  (`DOWNSELL_PREFIX`) · **Ascensão** = *Sala Educacional DNA do Trader* (`ASCENSAO_PREFIX`).
+- Uma venda casa com o Meta pelo par **`UTM Campaign` + `UTM Content`** (campanha + anúncio)
+  e herda campanha/conjunto **reais do Meta** (`meta=1`).
+- **Vínculo por e-mail** (`LINK_BY_EMAIL`): upsell/downsell/ascensão sem UTM própria herdam
+  a campanha/conjunto/anúncio da compra **front do mesmo e-mail** (prefere a atribuída ao
+  Meta e a mais recente até a data da venda). Produto pós-front de quem não comprou o
+  front e não tem UTM do Meta fica fora do funil.
+- Só conta status `APPROVED`.
 
 ### Imposto Meta Ads
 Toggle ON aplica o `TAX_FACTOR` (definido em `build/config.py`) sobre os custos do Meta.
 
 ### Convenções de campanha
-- Nomenclatura de campanha: `<<PREENCHER: padrão do nome de campanha, ex.: SIGLA | ETAPA | TEMPERATURA | ...>>`
-- Nomenclatura de conjunto: `<<PREENCHER: padrão do nome de conjunto>>`
-- Nomenclatura de anúncio: `<<PREENCHER: padrão do nome de anúncio>>`
+- **Sigla do funil: `DTL`** (única sigla no Campaign Name da aba Meta).
+- Nomenclatura de campanha: `SIGLA | ETAPA | TEMPERATURA | OBJETIVO | ABO/CBO | AAAA-MM-DD | DESCRIÇÃO`
+  (ex.: `DTL | E6-VEN | P2-FRIO | CONV | ABO | 2026-10-18 | Teste de Ads`)
+- Nomenclatura de conjunto: `AUTO | PÚBLICO | CRIATIVO` (ex.: `AUTO | PFRIO | IMG_7640`, `AUTO | PQUENTE`)
+- Nomenclatura de anúncio: nome do arquivo do criativo (ex.: `V3_2026-12-08_do-grito-ao-celular_v2.mp4`, `AD018_trader_Lucrativo`)
 - Mapeamento UTM → Meta neste cliente (verificado nos dados):
-  `utm_campaign → Campaign Name` · `utm_medium → Ad Set Name` ·
-  `<<PREENCHER: coluna de AD_UTM_COLUMN>> → Ad Name`.
+  `UTM Campaign → Campaign Name` · `UTM Medium → Ad Set Name` · `UTM Content → Ad Name`.
 
 O match com o Meta (campo `meta`, usado pela aba Meta Ads) exige `utm_campaign` +
 a coluna de `AD_UTM_COLUMN` batendo com uma linha real do Meta; quando casa, a venda

@@ -3,7 +3,7 @@
 Configuração do cliente — TEMPLATE.
 
 Este é o ÚNICO arquivo que precisa ser editado para colocar o funil de um
-cliente novo no ar. Troque TODOS os marcadores <<PREENCHER: ...>> (o build
+cliente novo no ar. Já preenchido para Hermann Greb — Desafio Trader Lucrativo (o build
 se recusa a rodar enquanto algum marcador de texto continuar aqui).
 Ordem completa: "CHECKLIST DE NOVO CLIENTE" no topo do CLAUDE.md.
 
@@ -24,47 +24,60 @@ from __future__ import annotations
 # GID_META / GID_SALES: o número depois de "gid=" na URL de cada aba.
 # A planilha precisa estar com o link público em modo "Qualquer pessoa com
 # o link pode visualizar" (o build lê via export CSV, SOMENTE LEITURA).
-SPREADSHEET_ID = "<<PREENCHER: ID da planilha do Meta Ads (trecho entre /d/ e /edit)>>"
+SPREADSHEET_ID = "1i2qU4Xwfy3M1bpThUyh7A8C4e5dGrbILPss_okqq-7E"   # aba "QUERIES META TRADER LUCRATIVO"
 # Opcional: se a lista de Compradores estiver em OUTRA planilha, coloque o ID
 # dela aqui. Vazio = Compradores na mesma planilha do Meta Ads (padrão).
-# <<PREENCHER: ID da planilha de Compradores, só se for separada — senão deixe "">>
-SPREADSHEET_ID_SALES = ""
-GID_META = "<<PREENCHER: gid da aba Meta Ads>>"
-GID_SALES = "<<PREENCHER: gid da aba Compradores/Vendas>>"
+# Compradores fica em planilha separada (aba "hotmart").
+SPREADSHEET_ID_SALES = "1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE"
+GID_META = "0"              # QUERIES META TRADER LUCRATIVO
+GID_SALES = "1313255428"    # hotmart
 
 # ==========================================================================
 # 2) REGRAS DE NEGÓCIO
 # ==========================================================================
 # Fator de imposto aplicado sobre o gasto do Meta Ads quando o toggle
 # "Imposto Meta" estiver ligado. Use 1.0 se o cliente não tiver imposto.
-# <<PREENCHER: fator de imposto do Meta (ex.: 1.13806 = +13,806%; 1.0 = sem imposto)>>
-TAX_FACTOR = 1.0
+TAX_FACTOR = 1.1385
 
 # Produto principal do funil (base de Vendas/CAC/ConvCHK/Ticket). Casamento
 # por PREFIXO sobre o nome NORMALIZADO (sem acento, minúsculas) da coluna
 # Produto da planilha de Compradores — escreva sem acento e em minúsculas.
-MAIN_PRODUCT_PREFIX = "<<PREENCHER: prefixo do produto principal, sem acento e em minúsculas>>"
+MAIN_PRODUCT_PREFIX = "trader lucrativo"   # "Trader Lucrativo - Método Hermann Greb" (front)
 
 # Qual coluna UTM da planilha de Compradores carrega o Ad Name do Meta:
 # "utm_content", "utm_term" ou "utm_medium". Depende do parametrizador de URL
 # dos anúncios do cliente — CONFIRA nos dados antes de assumir: a coluna que
 # não carrega o anúncio costuma trazer o posicionamento (Instagram_Feed/Stories),
 # e casar pela coluna errada zera as atribuições.
-AD_UTM_COLUMN = "<<PREENCHER: utm_content | utm_term | utm_medium — a coluna que bate com o Ad Name>>"
+AD_UTM_COLUMN = "utm_content"   # verificado: UTM Content = Ad Name (237 valores batem; demais colunas 0)
 
 # A planilha de Compradores tem uma coluna de status de pagamento confiável?
 # SIM -> False (o build filtra por is_paid()). NÃO (toda linha já é uma compra
 # concretizada) -> True (conta todas as linhas como venda paga).
-# <<PREENCHER: True se toda linha é venda paga; False se há coluna Status confiável>>
-COUNT_ALL_AS_PAID = True
+COUNT_ALL_AS_PAID = False
+
+# Status (normalizados: sem acento, minúsculas) que contam como venda. Vazio =
+# regra genérica de is_paid() no build.py. Neste cliente a Hotmart grava a
+# MESMA venda 2x: uma linha APPROVED e, após a garantia, outra COMPLETED —
+# contar só "approved" evita a duplicidade.
+PAID_STATUSES = ("approved",)
+
+# Produtos pós-front (prefixo do nome normalizado). Compras desses produtos
+# sem UTM própria herdam a campanha/conjunto/anúncio da compra FRONT do mesmo
+# e-mail. Vazio = produto não usado.
+UPSELL_PREFIX = "dna expert 6"                      # DNA Expert 6 meses
+DOWNSELL_PREFIX = "dna expert 3"                    # DNA Expert 3 meses
+ASCENSAO_PREFIX = "sala educacional dna do trader"  # Sala Educacional DNA do Trader
+# Cruzar pelo e-mail do comprador com a compra do produto principal.
+LINK_BY_EMAIL = True
 
 # ==========================================================================
 # 3) RÓTULOS EXIBIDOS NA INTERFACE
 # ==========================================================================
-CLIENT_NAME = "<<PREENCHER: nome do cliente (topo do menu lateral)>>"
-CLIENT_SUB = "<<PREENCHER: nome do funil/lançamento (subtítulo abaixo do nome)>>"
-TAX_LABEL = "<<PREENCHER: rótulo do toggle de imposto (ex.: Imposto Meta ×1,13806)>>"
-MAIN_PRODUCT = "<<PREENCHER: nome de exibição do produto principal>>"
+CLIENT_NAME = "Hermann Greb"
+CLIENT_SUB = "Funil VSL"
+TAX_LABEL = "Imposto Meta ×1,1385"
+MAIN_PRODUCT = "Trader Lucrativo (Front)"
 
 # ==========================================================================
 # 4) METAS (aba Relatórios) — código de cor de CAC/ROAS
@@ -73,10 +86,9 @@ MAIN_PRODUCT = "<<PREENCHER: nome de exibição do produto principal>>"
 #   • CAC : quanto MENOR, melhor  -> desempenho = CAC_TARGET / cac
 # Faixas (sobre o desempenho): <REPORT_BAND_LOW vermelho · até 0,99 amarelo ·
 #   até REPORT_BAND_HIGH verde · acima disso azul-ciano.
-# <<PREENCHER: CAC alvo em R$ por venda do produto principal>>
-CAC_TARGET = 0.0
-# <<PREENCHER: ROAS alvo (Faturamento / Gasto)>>
-ROAS_TARGET = 0.0
+# CAC alvo: ROAS alvo 2,0 sobre o ticket do front (R$ 297) -> R$ 148,50.
+CAC_TARGET = 148.5
+ROAS_TARGET = 2.0
 REPORT_BAND_LOW = 0.70
 REPORT_BAND_HIGH = 1.30
 
@@ -85,5 +97,5 @@ REPORT_BAND_HIGH = 1.30
 # ==========================================================================
 # URL pública do Worker (não é secreta). Vazio = aba IA Insights indisponível.
 # Preencher depois de publicar o Worker (checklist do CLAUDE.md).
-# <<PREENCHER: URL do Worker, ex.: https://<nome-do-worker>.<subdominio>.workers.dev>>
+# Preencher depois do deploy do Worker "hermann-trader-lucrativo-ia-insights".
 IA_WORKER_URL = ""

@@ -79,6 +79,13 @@ ROAS_TARGET = cfg.ROAS_TARGET
 REPORT_BAND_LOW = cfg.REPORT_BAND_LOW
 REPORT_BAND_HIGH = cfg.REPORT_BAND_HIGH
 IA_WORKER_URL = cfg.IA_WORKER_URL
+# Status que contam como venda (normalizados). Vazio -> regra genérica is_paid().
+PAID_STATUSES = tuple(getattr(cfg, "PAID_STATUSES", ()) or ())
+# Produtos pós-front (prefixos normalizados) e vínculo por e-mail com o front.
+UPSELL_PREFIX = getattr(cfg, "UPSELL_PREFIX", "") or ""
+DOWNSELL_PREFIX = getattr(cfg, "DOWNSELL_PREFIX", "") or ""
+ASCENSAO_PREFIX = getattr(cfg, "ASCENSAO_PREFIX", "") or ""
+LINK_BY_EMAIL = bool(getattr(cfg, "LINK_BY_EMAIL", False))
 # Qual coluna UTM da planilha de Compradores carrega o Ad Name do Meta.
 # Varia por cliente conforme o parametrizador de URL usado no anuncio:
 # uns mandam o nome do anuncio em utm_content, outros em utm_term (e ai o
@@ -155,6 +162,13 @@ def parse_date(v: str) -> str | None:
     m = re.match(r"(\d{4})-(\d{2})-(\d{2})", s)
     if m:
         return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    # DD-MM-AAAA ou DD/MM/AAAA, com ou sem hora (a hora é ignorada).
+    m = re.match(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b", s)
+    if m:
+        try:
+            return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
     for fmt in ("%d/%m/%Y", "%m/%d/%Y", "%d/%m/%y", "%b %d, %Y", "%Y/%m/%d"):
         try:
             return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
@@ -170,6 +184,8 @@ def is_test_row(rowtext: str) -> bool:
 def is_paid(status: str) -> bool:
     """Considera venda apenas status pago/aprovado. Sem coluna Status -> conta."""
     sn = norm(status)
+    if PAID_STATUSES:
+        return sn in PAID_STATUSES
     if not sn:
         return True
     return any(k in sn for k in ("pag", "aprov", "paid", "conclu", "complet", "ativ"))
@@ -177,6 +193,17 @@ def is_paid(status: str) -> bool:
 
 def is_main_product(prod: str) -> bool:
     return norm(prod).startswith(MAIN_PRODUCT_PREFIX)
+
+
+def product_kind(prod: str) -> str:
+    """front | up (upsell) | down (downsell) | asc (ascensão) | other."""
+    p = norm(prod)
+    if MAIN_PRODUCT_PREFIX and p.startswith(MAIN_PRODUCT_PREFIX):
+        return "front"
+    for kind, pref in (("up", UPSELL_PREFIX), ("down", DOWNSELL_PREFIX), ("asc", ASCENSAO_PREFIX)):
+        if pref and p.startswith(pref):
+            return kind
+    return "other"
 
 
 # ----- Máscara de PII (a página publicada é pública) ----- #
@@ -308,7 +335,8 @@ def process(meta_rows, sales_rows):
         {"created": 3, "name": 1, "email": 2, "prod": 0, "val": 6},
     )
 
-    sales = []
+    # 1ª passada: linhas pagas + atribuição própria (UTM campanha+anúncio).
+    rows = []
     for row in sales_rows[1:]:
         if not any((c or "").strip() for c in row):
             continue
@@ -318,39 +346,74 @@ def process(meta_rows, sales_rows):
             continue
         prod = cell(row, sidx["prod"])
         # O identificador do anúncio no Meta (Ad Name) vem da coluna UTM apontada
-        # por AD_UTM_COLUMN em build/config.py — que coluna é depende do
-        # parametrizador de URL do cliente. A outra normalmente carrega o
-        # POSICIONAMENTO (Instagram_Feed/Stories, Facebook_Mobile_Feed), que não
-        # casa com nada do Meta; conferir antes de mudar.
+        # por AD_UTM_COLUMN em build/config.py.
         ad = cell(row, sidx[AD_UTM_COLUMN]) or "(sem anúncio)"
         sale_camp = cell(row, sidx["utm_campaign"]) or "(sem campanha)"
-        main = is_main_product(prod)
         # Match com o Meta = campanha + anúncio juntos (o mesmo Ad Name se repete
         # entre campanhas; casar só pelo anúncio atribui a venda à campanha errada).
-        meta_key = (norm(sale_camp), norm(ad))
-        meta_hit = ad_map.get(meta_key)
-        # Atribuição ao tráfego rastreado: produto principal OU par campanha+anúncio
-        # que existe no Meta (captura orderbumps/upsells que carregam a UTM do anúncio).
-        attributed = main or (meta_hit is not None)
-        if not attributed:
-            continue
-        # Quando casa com o Meta, usa a campanha/conjunto REAIS do Meta (mantém a
-        # venda na mesma linha do gasto nas tabelas). Senão, usa as UTMs da venda.
+        meta_hit = ad_map.get((norm(sale_camp), norm(ad)))
         if meta_hit is not None:
             camp, adset = meta_hit
         else:
             camp = sale_camp
             adset = cell(row, sidx["utm_medium"]) or "(sem conjunto)"
-        sales.append({
+        rows.append({
+            "row": row, "prod": prod, "kind": product_kind(prod),
             "d": parse_date(cell(row, sidx["created"])),
+            "email": norm(cell(row, sidx["email"])),
             "camp": camp, "adset": adset, "ad": ad,
-            "prod": prod or "—",
+            "meta": 1 if meta_hit is not None else 0,
+        })
+
+    # Vínculo por e-mail: cada comprador -> compras FRONT dele (com a atribuição).
+    fronts_by_email = {}
+    if LINK_BY_EMAIL:
+        for r in rows:
+            if r["kind"] == "front" and r["email"]:
+                fronts_by_email.setdefault(r["email"], []).append(r)
+
+    def front_of(r):
+        """Compra front do mesmo e-mail que melhor explica a venda pós-front:
+        prefere a atribuída ao Meta e a mais recente até a data da venda."""
+        cands = fronts_by_email.get(r["email"]) or []
+        if not cands:
+            return None
+        d = r["d"] or "9999-99-99"
+        def score(f):
+            fd = f["d"] or ""
+            return (f["meta"], fd <= d, fd if fd <= d else "")
+        return max(cands, key=score)
+
+    sales = []
+    for r in rows:
+        kind = r["kind"]
+        main = kind == "front"
+        camp, adset, ad, mt = r["camp"], r["adset"], r["ad"], r["meta"]
+        linked = 0
+        if not main and not mt:
+            f = front_of(r)
+            if f is not None:
+                # Herda a atribuição da compra front do mesmo comprador.
+                camp, adset, ad, mt = f["camp"], f["adset"], f["ad"], f["meta"]
+                linked = 1
+        # Entra no funil: front, OU par campanha+anúncio do Meta, OU comprador
+        # que também comprou o front (vínculo por e-mail).
+        if not (main or r["meta"] or linked):
+            continue
+        row = r["row"]
+        sales.append({
+            "d": r["d"],
+            "camp": camp, "adset": adset, "ad": ad,
+            "prod": r["prod"] or "—",
+            "k": kind,
+            # Valor exatamente como cai na planilha (parcelas do parcelamento
+            # inteligente da Hotmart entram pelo valor da parcela).
             "val": round(to_float(cell(row, sidx["val"])), 2),
             "main": 1 if main else 0,
-            # meta=1 quando a venda casa com campanha+anúncio real do Meta (tráfego
-            # pago). Vendas do produto principal sem esse match (orgânico/direto, ou
-            # UTM sem anúncio identificável) têm meta=0.
-            "meta": 1 if meta_hit is not None else 0,
+            # meta=1: venda (ou o front do mesmo comprador) casa com
+            # campanha+anúncio real do Meta (tráfego pago).
+            "meta": mt,
+            "lk": linked,
             "nm": first_last_initial(cell(row, sidx["name"])),
             "em": mask_email(cell(row, sidx["email"])),
         })
@@ -459,6 +522,10 @@ def main():
     print(f"  periodo : {b['date_min']} -> {b['date_max']}", file=sys.stderr)
     print(f"  meta    : {len(data['meta'])} linhas", file=sys.stderr)
     print(f"  sales   : {len(data['sales'])} linhas (funil) · Vendas(principal): {vendas} · Fat: R$ {fat:,.2f}", file=sys.stderr)
+    kinds = {}
+    for s in data["sales"]:
+        kinds[s["k"]] = kinds.get(s["k"], 0) + 1
+    print(f"  produtos: {kinds} · vinculadas por e-mail: {sum(s['lk'] for s in data['sales'])}", file=sys.stderr)
     print(f"  out     : {args.out}", file=sys.stderr)
 
 

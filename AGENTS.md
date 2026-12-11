@@ -66,10 +66,10 @@ grep -rn "<<PREENCHER" --exclude-dir=.git . | grep -v -E "^\./(CLAUDE|AGENTS)\.m
 
 ## Projeto
 
-- **Cliente/funil:** <<PREENCHER: nome do cliente — nome do funil/lançamento>>
-- **URL pública:** `<<PREENCHER: URL do GitHub Pages, ex.: https://<owner>.github.io/<repo>/>>`
-- **Tipo de funil:** lançamento pago / tráfego direto —
-  `Gasto → Impressões → Cliques → Page Views → Checkouts → Vendas → Faturamento`
+- **Cliente/funil:** Hermann Greb — Desafio Trader Lucrativo (Funil VSL, sigla `DTL`)
+- **URL pública:** `https://scale-ag.github.io/dash-hermann-trader-lucrativo/`
+- **Tipo de funil:** venda direta VSL —
+  `Anúncio → Página → VSL → Checkout → Compra (front) → Upsell/Downsell → Ascensão`
 
 ## Regras para agentes
 

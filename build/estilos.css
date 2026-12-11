@@ -136,7 +136,7 @@
   .delta.good{color:var(--good)}
   .delta.bad{color:var(--bad)}
   .delta.flat{color:var(--muted)}
-  .step .secs{display:flex; gap:16px; flex-wrap:wrap; justify-content:flex-end; text-align:right; flex-shrink:0; margin-left:auto}
+  .step .secs{display:flex; gap:16px; flex-wrap:wrap; justify-content:flex-end; text-align:right; flex-shrink:1; min-width:0; row-gap:6px; margin-left:auto}
   .step .secs .s-label{font-size:10.5px; color:var(--muted); display:block; margin-bottom:3px}
   .step .secs .s-val{font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap}
   /* valores em "tag" (estilo pill) — CAC azul leve, ROAS dourado */

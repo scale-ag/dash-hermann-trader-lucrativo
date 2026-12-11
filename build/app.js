@@ -53,8 +53,18 @@ const salesActive = ()=> SALES.filter(s=>dateActive(s.d));
    vendasM = compras do produto principal atribuídas ao Meta Ads (base das conversões)
    fat     = faturamento (todos os produtos do escopo)
    Obs.: na aba Meta o conjunto de vendas já é filtrado a meta==1, então vendas==vendasM. */
-function newBucket(){return {sp:0,im:0,cl:0,pv:0,ck:0,vendas:0,vendasM:0,fat:0};}
-function addSales(a,r){ a.vendas+=r.main; a.vendasM+=(r.main&&r.meta)?1:0; a.fat+=r.val; }
+/* Pós-front (Hotmart): up = Upsell, down = Downsell, asc = Ascensão (contagem
+   de linhas como caem na planilha, parcelas inclusas); fatF/fatU/fatD/fatA =
+   faturamento por papel do produto. */
+function newBucket(){return {sp:0,im:0,cl:0,pv:0,ck:0,vendas:0,vendasM:0,fat:0,
+  up:0,down:0,asc:0,fatF:0,fatU:0,fatD:0,fatA:0};}
+function addSales(a,r){ a.vendas+=r.main; a.vendasM+=(r.main&&r.meta)?1:0; a.fat+=r.val;
+  const k=r.k||(r.main?'front':'other');
+  if(k==='front') a.fatF+=r.val;
+  else if(k==='up'){a.up++; a.fatU+=r.val;}
+  else if(k==='down'){a.down++; a.fatD+=r.val;}
+  else if(k==='asc'){a.asc++; a.fatA+=r.val;} }
+function sumBucket(a,x){ Object.keys(a).forEach(k=>{ if(k!=='d'&&typeof x[k]==='number') a[k]+=x[k]; }); return a; }
 function derive(a){
   const g=a.sp*taxf();
   return {gasto:g, impr:a.im, cliques:a.cl, pv:a.pv, ck:a.ck, vendas:a.vendas, fat:a.fat,
@@ -63,7 +73,12 @@ function derive(a){
     cpic:a.ck?g/a.ck:null, vischk:a.pv?a.ck/a.pv:null,
     convlp:a.pv?a.vendasM/a.pv:null,                            /* Vendas(Meta) / Page Views */
     convchk:a.ck?a.vendasM/a.ck:null,                           /* Vendas(Meta) / Checkouts */
-    cac:a.vendas?g/a.vendas:null, roas:g?a.fat/g:null, ticket:a.vendas?a.fat/a.vendas:null};
+    cac:a.vendas?g/a.vendas:null, roas:g?a.fat/g:null, ticket:a.vendas?a.fat/a.vendas:null,
+    up:a.up, down:a.down, asc:a.asc,
+    tup:a.vendas?a.up/a.vendas:null, tdown:a.vendas?a.down/a.vendas:null, tasc:a.vendas?a.asc/a.vendas:null,
+    roasF:g?a.fatF/g:null,                                      /* ROAS Front */
+    roasFun:g?(a.fatF+a.fatU+a.fatD)/g:null,                    /* ROAS Funil = front+upsell+downsell */
+    roasT:g?(a.fatF+a.fatU+a.fatD+a.fatA)/g:null};              /* ROAS Total c/ ascensão */
 }
 function buildAgg(fS,fM,dim){
   const m={}; const get=k=>m[k]||(m[k]=newBucket());
@@ -253,24 +268,39 @@ function cacDimChart(id, fM, fS, dim){
 function kpiCard(k){ return `<div class="kpi ${k.hero?'hero':''}"><div class="kl"><span>${k.label}</span>${k.pill?`<span class="pill q">${k.pill}</span>`:''}</div><div class="kv">${k.val}</div><div class="ka">${k.aux||''}</div></div>`; }
 
 /* ---------------- colunas das tabelas ---------------- */
+/* Funil VSL: Anúncio > Página > VSL > Checkout > Compra (+ Upsell/Downsell/Ascensão) */
 const METRIC_COLS=[
   {key:'gasto',label:'Gasto',type:'brl',heat:'gasto'},   /* heatmap vermelho */
   {key:'cpm',label:'CPM',type:'brl'},
+  {key:'cpc',label:'CPC',type:'brl'},
   {key:'ctr',label:'CTR',type:'pct'},
-  {key:'cr',label:'CR',type:'pct'},
-  {key:'vischk',label:'VisCHK',type:'pct'},
-  {key:'convchk',label:'ConvCHK',type:'pct'},
-  {key:'vendas',label:'Vendas',type:'int'},
+  {key:'cpv',label:'Custo/Vis. Página',type:'brl',w:120},
+  {key:'cr',label:'Connect Rate',type:'pct',w:110},
+  {key:'ck',label:'Checkouts Inic.',type:'int',w:110},
+  {key:'cpic',label:'Custo/Checkout',type:'brl',w:115},
+  {key:'vischk',label:'Taxa Checkout',type:'pct',w:110},
+  {key:'vendas',label:'Compras Front',type:'int',w:110},
   {key:'cac',label:'CAC',type:'brl'},
-  {key:'fat',label:'Faturamento',type:'brl',heat:'fat'},  /* heatmap verde */
-  {key:'ticket',label:'Ticket',type:'brl'},
-  {key:'roas',label:'ROAS',type:'roas',heat:'roas'},      /* heatmap amarelo */
+  {key:'convchk',label:'Taxa Compra',type:'pct',w:100},
+  {key:'convlp',label:'Conv. LP',type:'pct'},
+  {key:'roasF',label:'ROAS Front',type:'roas',w:95},
+  {key:'up',label:'Upsell',type:'int'},
+  {key:'tup',label:'Taxa Upsell',type:'pct',w:95},
+  {key:'down',label:'Downsell',type:'int'},
+  {key:'tdown',label:'Taxa Downsell',type:'pct',w:110},
+  {key:'roasFun',label:'ROAS Funil',type:'roas',w:95},
+  {key:'asc',label:'Ascensão',type:'int'},
+  {key:'tasc',label:'Taxa Ascensão',type:'pct',w:110},
+  {key:'fat',label:'Faturamento',type:'brl',heat:'fat',w:120},  /* heatmap verde */
+  {key:'roasT',label:'ROAS Total',type:'roas',heat:'roas',w:95}, /* heatmap amarelo */
 ];
 const DAILY_COLS=[{key:'date',label:'Data',type:'date'},{key:'wd',label:'Dia',type:'dim',w:64}].concat(METRIC_COLS);
 const HCOLS=[{key:'dim',label:'',type:'dim',big:true}].concat(METRIC_COLS.map(c=>{const o={...c}; delete o.heat; return o;}));
 function metricCells(x,d){
-  return {gasto:d.gasto, cpm:d.cpm, ctr:d.ctr, cr:d.cr, vischk:d.vischk, convchk:d.convchk,
-    vendas:x.vendas, cac:d.cac, fat:x.fat, ticket:d.ticket, roas:d.roas};
+  return {gasto:d.gasto, cpm:d.cpm, cpc:d.cpc, ctr:d.ctr, cpv:d.cpv, cr:d.cr, ck:x.ck, cpic:d.cpic,
+    vischk:d.vischk, vendas:x.vendas, cac:d.cac, convchk:d.convchk, convlp:d.convlp, roasF:d.roasF,
+    up:x.up, tup:d.tup, down:x.down, tdown:d.tdown, roasFun:d.roasFun, asc:x.asc, tasc:d.tasc,
+    fat:x.fat, roasT:d.roasT, ticket:d.ticket, roas:d.roas};
 }
 function dailyCells(x,d,isTotal){
   return Object.assign({date:isTotal?null:x.d, wd:isTotal?'':weekday(x.d)}, metricCells(x,d));
@@ -325,19 +355,21 @@ function funnelSteps(t, tp){
     ['Gasto Total', brl(d.gasto), [], 'gasto', '--heat-gasto', deltaBadge(d.gasto, Pd?Pd.gasto:null, 'gasto')],
     ['Impressões', intf(t.im), [['CPM',brl(d.cpm)]], 'impr', '--c6', deltaBadge(t.im, P('im'), 'im')],
     ['Cliques', intf(t.cl), [['CPC',brl(d.cpc)],['CTR',pct(d.ctr)]], 'cl', '--c1', deltaBadge(t.cl, P('cl'), 'cl')],
-    ['Page Views', intf(t.pv), [['CPV',brl(d.cpv)],['CR',pct(d.cr)]], 'pv', '--c4', deltaBadge(t.pv, P('pv'), 'pv')],
-    ['Checkouts', intf(t.ck), [['CPIC',brl(d.cpic)],['VisCHK',pct(d.vischk)]], 'ck', '--c3', deltaBadge(t.ck, P('ck'), 'ck')],
-    ['Vendas', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['ConvCHK',pct(d.convchk)]], 'vendas', '--c7', deltaBadge(t.vendas, P('vendas'), 'vendas')],
-    ['Faturamento', brl(t.fat), [['ROAS',roasf(d.roas),'roas'],['Ticket Médio',brl(d.ticket)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
+    ['Visualizações de Página', intf(t.pv), [['Custo/Vis.',brl(d.cpv)],['Connect Rate',pct(d.cr)]], 'pv', '--c4', deltaBadge(t.pv, P('pv'), 'pv')],
+    ['Checkouts Iniciados', intf(t.ck), [['Custo/Checkout',brl(d.cpic)],['Taxa Checkout',pct(d.vischk)]], 'ck', '--c3', deltaBadge(t.ck, P('ck'), 'ck')],
+    ['Compras Front', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['Taxa Compra',pct(d.convchk)],['Conv. LP',pct(d.convlp)],['ROAS Front',roasf(d.roasF)]], 'vendas', '--c7', deltaBadge(t.vendas, P('vendas'), 'vendas')],
+    ['Upsell · Downsell', intf(t.up)+' · '+intf(t.down), [['Taxa Upsell',pct(d.tup)],['Taxa Downsell',pct(d.tdown)],['ROAS Funil',roasf(d.roasFun)]], 'up', '--c8', deltaBadge(t.up+t.down, tp?(tp.up+tp.down):null, 'up')],
+    ['Ascensão', intf(t.asc), [['Taxa Ascensão',pct(d.tasc)]], 'asc', '--c10', deltaBadge(t.asc, P('asc'), 'asc')],
+    ['Faturamento', brl(t.fat), [['ROAS Total',roasf(d.roasT),'roas'],['Ticket Médio',brl(d.ticket)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
   ];
 }
 function convCharts(id1,id2,id3,dd){
   multiLine(id1, dd, [{label:'CPM',fn:x=>x.im?+((x.sp*taxf())/x.im*1000).toFixed(2):null,color:cvar('--chart-cpm'),fmt:'brl',axis:'L'},
      {label:'CTR',fn:x=>x.im?+(x.cl/x.im).toFixed(4):null,color:cvar('--chart-ctr'),fmt:'pct',axis:'R'}], {L:{fmt:'brl'},R:{fmt:'pct'}});
-  multiLine(id2, dd, [{label:'CR',fn:x=>x.cl?+(x.pv/x.cl).toFixed(4):null,color:cvar('--chart-cr'),fmt:'pct',axis:'L'},
-     {label:'VisCHK',fn:x=>x.pv?+(x.ck/x.pv).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
-  multiLine(id3, dd, [{label:'ConvLP',fn:x=>x.pv?+(x.vendasM/x.pv).toFixed(4):null,color:cvar('--chart-convlp'),fmt:'pct',axis:'L'},
-     {label:'ConvCHK',fn:x=>x.ck?+(x.vendasM/x.ck).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
+  multiLine(id2, dd, [{label:'Connect Rate',fn:x=>x.cl?+(x.pv/x.cl).toFixed(4):null,color:cvar('--chart-cr'),fmt:'pct',axis:'L'},
+     {label:'Taxa Checkout',fn:x=>x.pv?+(x.ck/x.pv).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
+  multiLine(id3, dd, [{label:'Conv. LP',fn:x=>x.pv?+(x.vendasM/x.pv).toFixed(4):null,color:cvar('--chart-convlp'),fmt:'pct',axis:'L'},
+     {label:'Taxa Compra',fn:x=>x.ck?+(x.vendasM/x.ck).toFixed(4):null,color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}], {L:{fmt:'pct'}});
 }
 
 /* ---------------- PAGE 1: Visão Geral ---------------- */
@@ -560,7 +592,7 @@ function iaRenderWin(){
     STATE.iaWin=c.dataset.w; localStorage.setItem('ia_win',STATE.iaWin); iaRenderWin();
   }));
 }
-function iaSumBuckets(arr){ const a=newBucket(); arr.forEach(x=>{a.sp+=x.sp;a.im+=x.im;a.cl+=x.cl;a.pv+=x.pv;a.ck+=x.ck;a.vendas+=x.vendas;a.vendasM+=x.vendasM;a.fat+=x.fat;}); return a; }
+function iaSumBuckets(arr){ const a=newBucket(); arr.forEach(x=>sumBucket(a,x)); return a; }
 function iaPctDelta(a,b){ return (a==null||b==null||!isFinite(a)||!isFinite(b)||b===0)?null:+(((a-b)/b)*100).toFixed(1); }
 function iaCmp(dR,dP,k){ return {recente:r2(dR[k]), anterior:r2(dP[k]), variacao_pct:iaPctDelta(dR[k],dP[k])}; }
 function iaBuildData(){
