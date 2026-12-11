@@ -30,6 +30,8 @@
   --hf1:#22B8CF; --hf2:#20C997; --hf3:#51CF66; --hf4:#94D82D;
   --hf5:#FCC419; --hf6:#FF922B; --hf7:#FF8787; --hf8:#CC5DE8;
   --hf-text:#0B1220; --hf-pill-bg:#FFFFFF; --hf-pill-text:#0B1220;
+  /* visão macro: nível do funil (front / +up+down / +ascensão) */
+  --tier-front:#1BAF7A; --tier-funil:#D98E04; --tier-total:#7C5CFF; --tier-neg:#E34948;
 }
 
 /* ------------------------------ TEMA ESCURO (padrão) ----------------------- */
@@ -71,4 +73,6 @@
   --hf1:#22D3EE; --hf2:#2DD4BF; --hf3:#4ADE80; --hf4:#A3E635;
   --hf5:#FACC15; --hf6:#FB923C; --hf7:#F87171; --hf8:#C084FC;
   --hf-text:#0B1220; --hf-pill-bg:#0F172A; --hf-pill-text:#F8FAFC;
+  /* visão macro: nível do funil (front / +up+down / +ascensão) */
+  --tier-front:#34D399; --tier-funil:#FBBF24; --tier-total:#A78BFA; --tier-neg:#F87171;
 }

@@ -13,7 +13,7 @@ const brl=v=>(v==null||!isFinite(v))?'-':'R$ '+nf2.format(v);
 const pct=v=>(v==null||!isFinite(v))?'-':nf2.format(v*100)+'%';
 const intf=v=>(v==null||!isFinite(v))?'-':nf0.format(v);
 const numf=v=>(v==null||!isFinite(v))?'-':nf1.format(v);
-const roasf=v=>(v==null||!isFinite(v))?'-':nf1.format(v)+'x';
+const roasf=v=>(v==null||!isFinite(v))?'-':nf2.format(v)+'x';
 const dimf=v=>v==null?'-':String(v);
 /* remove acentos p/ casar com o norm() do build.py (unicodedata NFKD) */
 const norm=s=>(s==null?'':String(s)).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -413,6 +413,54 @@ function renderHFunnel(id,t){
   }).join('');
   el.innerHTML=names+shape+pills;
 }
+
+/* ---------------- Visão macro (cards por nível do funil) ----------------
+   Só Front · Front+Upsell+Downsell · Front+Upsell+Downsell+Ascensão · isolados.
+   Investimento "com imposto" segue o toggle (ROAS/CAC/Lucro usam o mesmo gasto). */
+function renderMacro(id,t,fS,scope){
+  const el=document.getElementById(id); if(!el) return;
+  const d=derive(t), g=d.gasto, inv=t.sp, invTax=t.sp*TAX, taxOn=STATE.tax&&TAX!==1;
+  const fFun=t.fatF+t.fatU+t.fatD, fTot=fFun+t.fatA;
+  const vFun=t.vendas+t.up+t.down, vTot=vFun+t.asc;
+  const R=x=>g?x/g:null, invTxt=taxOn?'c/ imposto':'sem imposto';
+  const card=(lbl,val,sub,tier,neg)=>`<div class="mcard ${tier||''}"><div class="ml">${lbl}</div><div class="mv${neg?' neg':''}">${val}</div><div class="ms">${sub||''}</div></div>`;
+  const lucro=(lbl,f,tier)=>{const l=f-g; return card(lbl,brl(l),(l<0?'<span class="neg-tag">negativo</span> · ':'')+'faturamento − invest. '+invTxt,tier,l<0);};
+  const row=(title,cards)=>`<div class="macro-row-title">${title}</div><div class="macro-row">${cards.join('')}</div>`;
+  let origem;
+  if(scope==='geral'){
+    const fm=fS.filter(s=>s.main&&s.meta).length, fo=t.vendas-fm;
+    origem=card('Origem das vendas Front',intf(fm)+' Meta','<b>'+intf(fo)+'</b> sem rastreio/orgânico · '+pct(t.vendas?fm/t.vendas:null)+' via Meta Ads');
+  } else {
+    const lk=fS.filter(s=>s.lk).length;
+    origem=card('Cruzamento por e-mail',intf(lk)+' vendas','up/down/ascensão sem UTM própria, ligadas ao Front que veio do anúncio');
+  }
+  el.innerHTML=
+    row('Investimento',[
+      card('Investimento gerenciador',brl(inv),'sem imposto'),
+      card('Investimento c/ imposto',brl(invTax),'imposto Meta +'+nf2.format((TAX-1)*100)+'%'),
+      card('Ticket por comprador',brl(t.vendas?fTot/t.vendas:null),'faturamento total ÷ compradores do Front'),
+      origem])+
+    row('Só Front',[
+      card('Vendas Front',intf(t.vendas),'CAC <b>'+brl(d.cac)+'</b>','t-front'),
+      card('Faturamento Front',brl(t.fatF),'ticket <b>'+brl(t.vendas?t.fatF/t.vendas:null)+'</b>','t-front'),
+      card('ROAS Front',roasf(R(t.fatF)),'só front · '+invTxt,'t-front'),
+      lucro('Lucro Front',t.fatF,'t-front')])+
+    row('Front + Upsell + Downsell',[
+      card('Vendas Front + Up + Down',intf(vFun),'<b>'+intf(t.vendas)+'</b> front · <b>'+intf(t.up)+'</b> up · <b>'+intf(t.down)+'</b> down','t-funil'),
+      card('Faturamento Front + Up + Down',brl(fFun),'<b>'+brl(t.fatU)+'</b> up · <b>'+brl(t.fatD)+'</b> down','t-funil'),
+      card('ROAS Front + Up + Down',roasf(R(fFun)),'com upsell e downsell · '+invTxt,'t-funil'),
+      lucro('Lucro Front + Up + Down',fFun,'t-funil')])+
+    row('Front + Upsell + Downsell + Ascensão',[
+      card('Vendas Totais',intf(vTot),'front + up + down + <b>'+intf(t.asc)+'</b> ascensão','t-total'),
+      card('Faturamento Total',brl(fTot),'<b>'+brl(t.fatA)+'</b> de ascensão','t-total'),
+      card('ROAS Total',roasf(R(fTot)),'com ascensão · '+invTxt,'t-total'),
+      lucro('Lucro Total',fTot,'t-total')])+
+    row('Produtos isolados',[
+      card('Front',intf(t.vendas),'<b>'+brl(t.fatF)+'</b> · ROAS '+roasf(R(t.fatF))),
+      card('Upsell · DNA Expert 6m',intf(t.up),'<b>'+brl(t.fatU)+'</b> · taxa '+pct(d.tup)+' · ROAS '+roasf(R(t.fatU))),
+      card('Downsell · DNA Expert 3m',intf(t.down),'<b>'+brl(t.fatD)+'</b> · taxa '+pct(d.tdown)+' · ROAS '+roasf(R(t.fatD))),
+      card('Ascensão · Sala Educacional',intf(t.asc),'<b>'+brl(t.fatA)+'</b> · taxa '+pct(d.tasc)+' · ROAS '+roasf(R(t.fatA)))]);
+}
 /* ---------------- PAGE 1: Visão Geral ---------------- */
 function renderGeral(){
   const fM=metaActive(), fS=salesActive();          // fS = todas as vendas do funil
@@ -421,6 +469,7 @@ function renderGeral(){
   const tp = pw ? totals(SALES.filter(s=>inRange(s.d,pw.from,pw.to)), META.filter(m=>inRange(m.d,pw.from,pw.to))) : null;
   renderFunnel('geralFunnel', funnelSteps(t, tp));
   renderHFunnel('gHFunnel', t);
+  renderMacro('gMacro', t, fS, 'geral');
   const dd=daily(fS,fM);
   convCharts('gCpmCtr','gCrVis','gConv', dd);
   comboChart('gCombo', dd);
@@ -462,6 +511,7 @@ function renderMeta(){
   const pw=prevWindow(); const tp = pw ? metaPrevTotals(pw) : null;
   renderFunnel('metaFunnel', funnelSteps(t, tp));
   renderHFunnel('mHFunnel', t);
+  renderMacro('mMacro', t, fS, 'meta');
 
   const dd=daily(fS,fM);
   convCharts('mCpmCtr','mCrVis','mConv', dd);

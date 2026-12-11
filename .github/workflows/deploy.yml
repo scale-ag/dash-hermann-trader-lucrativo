@@ -29,9 +29,6 @@ concurrency:
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,6 +54,16 @@ jobs:
         with:
           path: dist
 
+  # Deploy em job separado (modelo oficial do GitHub): o artefato já está
+  # finalizado quando o deploy-pages o procura. No mesmo job, disparos via
+  # workflow_dispatch falhavam com "Fetching artifact metadata failed".
+  deploy:
+    needs: build-deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
