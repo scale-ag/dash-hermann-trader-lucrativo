@@ -144,6 +144,8 @@ ARQUIVOS A ATUALIZAR COM OS DADOS NOVOS
 * CLAUDE.md, AGENTS.md, README.md: tabela de planilhas/gids/abas, colunas reais,
   pontos de atenção (com a data da verificação), sigla e convenção de nomes de
   campanha/conjunto/anúncio, URL pública.
+* Apague build/relatorios_metrics.json e build/relatorios.json (se existirem): são
+  números/briefings do funil antigo; o workflow de relatórios recria com os dados novos.
 * config.js, SETUP-CRON.md: owner/repo novos (token como TOKEN_AQUI);
   ia-worker/wrangler.toml: nome do Worker.
 * Ao final, o grep do checklist do CLAUDE.md não pode retornar nada.
