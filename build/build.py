@@ -177,6 +177,18 @@ def parse_date(v: str) -> str | None:
     return None
 
 
+def mkey(s: str | None) -> str:
+    """Chave de casamento venda x Meta: norm() + '+' vira espaço (UTM com espaço
+    codificado como '+', ex. 'DTL+ | +E4-VEN+') + espaços colapsados."""
+    return re.sub(r"\s+", " ", norm(s).replace("+", " ")).strip()
+
+
+# A Hotmart CORTA o UTM Campaign de nomes longos (71/75/79... caracteres). Se o
+# par exato não existe, aceita campanha do Meta que COMEÇA com o UTM recebido
+# (mínimo de caracteres abaixo) + anúncio exato — só quando há UMA campanha possível.
+MIN_TRUNC_CAMP = 20
+
+
 def is_test_row(rowtext: str) -> bool:
     return "<test lead" in rowtext.lower()
 
@@ -295,7 +307,7 @@ def process(meta_rows, sales_rows):
         camp = cell(row, midx["campaign"]) or "(sem campanha)"
         adset = cell(row, midx["adset"]) or "(sem conjunto)"
         ad = cell(row, midx["ad"]) or "(sem anúncio)"
-        key = (norm(camp), norm(ad))
+        key = (mkey(camp), mkey(ad))
         if key not in ad_map:
             ad_map[key] = (camp, adset)
         link = cell(row, midx["link"])
@@ -354,7 +366,12 @@ def process(meta_rows, sales_rows):
         sale_camp = cell(row, sidx["utm_campaign"]) or "(sem campanha)"
         # Match com o Meta = campanha + anúncio juntos (o mesmo Ad Name se repete
         # entre campanhas; casar só pelo anúncio atribui a venda à campanha errada).
-        meta_hit = ad_map.get((norm(sale_camp), norm(ad)))
+        ck, ak = mkey(sale_camp), mkey(ad)
+        meta_hit = ad_map.get((ck, ak))
+        if meta_hit is None and len(ck) >= MIN_TRUNC_CAMP:
+            cands = {v for (mc, ma), v in ad_map.items() if ma == ak and mc.startswith(ck)}
+            if len({c for c, _ in cands}) == 1:
+                meta_hit = sorted(cands)[0]
         if meta_hit is not None:
             camp, adset = meta_hit
         else:
