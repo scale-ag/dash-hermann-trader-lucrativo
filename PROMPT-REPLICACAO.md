@@ -74,6 +74,12 @@ PREMISSAS (iguais à dashboard atual — manter, salvo diferença nos dados)
 * Receita = coluna "Faturamento" (formato "R$ 1.490,71"), exatamente como cai na
   planilha. Parcelamento inteligente da Hotmart: cada parcela é uma linha e conta
   como uma venda pelo valor da parcela (não converter para preço cheio).
+* Vendas que aparecem só como COMPLETED (sem linha APPROVED) ficam FORA (decisão do cliente).
+* A Hotmart CORTA o UTM Campaign de nomes longos e às vezes troca espaço por "+":
+  o casamento trata "+" como espaço e, sem par exato, aceita a ÚNICA campanha do
+  Meta que começa com o UTM recebido (mín. 20 caracteres) + anúncio exato.
+* Confira o intervalo de datas da aba do Meta (a consulta que a alimenta pode trazer
+  só os dias recentes) e me avise se ele não cobrir o período das vendas.
 * Cruzamento por e-mail (LINK_BY_EMAIL = True): upsell/downsell/ascensão sem UTM
   própria herdam campanha/conjunto/anúncio da compra FRONT do mesmo e-mail
   (prefere a atribuída ao Meta e a mais recente até a data da venda).

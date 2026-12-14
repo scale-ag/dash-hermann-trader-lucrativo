@@ -104,6 +104,15 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
 - **Status:** só conta **`APPROVED`** (`PAID_STATUSES`). A Hotmart grava a mesma venda
   2× — uma linha `APPROVED` e, depois da garantia, outra `COMPLETED`; contar as duas
   duplicaria as vendas.
+  Decisão do cliente (14/12/2026): manter **só APPROVED** mesmo para as ~74 vendas que
+  aparecem apenas como `COMPLETED` (sem linha APPROVED) — elas ficam fora da contagem.
+- **UTM Campaign truncado pela Hotmart** (nomes longos chegam cortados em 71/75/79…
+  caracteres) e às vezes com `+` no lugar de espaço (`DTL+ | +E4-VEN+`): o build trata
+  `+` como espaço e, sem par exato, aceita a **única** campanha do Meta que começa com o
+  UTM recebido (mín. 20 caracteres) + anúncio exato (`mkey`/`MIN_TRUNC_CAMP` em `build.py`).
+- A aba do Meta depende do intervalo de datas da consulta que a alimenta: em 14/12/2026
+  ela passou a trazer só desde 11/12 (antes, desde 24/11) — gasto fora desse intervalo
+  some da dashboard. Ajustar na consulta da planilha, não no código.
 - **Ad Name** vem em `UTM Content` (237 valores batem com o Meta; demais colunas 0);
   `UTM Campaign` = Campaign Name. As colunas `Source/Campaign/Medium/content` são de um
   rastreio antigo (sigla `DTB`, jun–jul/2026) e **não** são usadas.
