@@ -27,6 +27,7 @@ import re
 import sys
 import unicodedata
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 
 try:
@@ -100,6 +101,8 @@ if AD_UTM_COLUMN not in _AD_UTM_VALIDAS:
     )
 
 EXPORT_URL = "https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid={gid}"
+GVIZ_URL = "https://docs.google.com/spreadsheets/d/{sid}/gviz/tq?tqx=out:csv&headers=1&gid={gid}"
+META_SOURCES = list(getattr(cfg, "META_SOURCES", None) or [])
 META_CSV_URL = EXPORT_URL.format(sid=SPREADSHEET_ID, gid=GID_META)
 SALES_CSV_URL = EXPORT_URL.format(sid=SPREADSHEET_ID_SALES, gid=GID_SALES)
 BRT = timezone(timedelta(hours=-3))   # horário de Brasília (exibição)
@@ -108,10 +111,28 @@ BRT = timezone(timedelta(hours=-3))   # horário de Brasília (exibição)
 # --------------------------------------------------------------------------- #
 # Leitura (só leitura das planilhas)
 # --------------------------------------------------------------------------- #
-def fetch_csv(url: str) -> list[list[str]]:
+def _get(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "dash-vsl-bot/1.0"})
     with urllib.request.urlopen(req, timeout=60) as resp:
-        raw = resp.read().decode("utf-8", errors="replace")
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def fetch_csv(url: str) -> list[list[str]]:
+    try:
+        raw = _get(url)
+    except urllib.error.HTTPError:
+        raw = "<html>"   # login do Google (401) -> tenta o gviz abaixo
+    # Planilha com "download desativado para leitores": o /export redireciona
+    # para o login do Google (HTML). Cai para o endpoint gviz, que continua
+    # entregando o CSV da aba com o link público de visualização.
+    if raw.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+        m = re.search(r"/spreadsheets/d/([^/]+)/export\?format=csv&gid=(\d+)", url)
+        if not m:
+            sys.exit(f"ERRO: a planilha não devolveu CSV ({url}). Confira o compartilhamento.")
+        raw = _get(GVIZ_URL.format(sid=m.group(1), gid=m.group(2)))
+        if raw.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+            sys.exit(f"ERRO: a planilha não devolveu CSV ({url}). Confira se está "
+                     "'Qualquer pessoa com o link pode visualizar'.")
     return list(csv.reader(io.StringIO(raw)))
 
 
@@ -122,6 +143,36 @@ def read_csv_file(path: str) -> list[list[str]]:
 
 def load_rows(url: str, local: str | None) -> list[list[str]]:
     return read_csv_file(local) if local else fetch_csv(url)
+
+
+def load_meta_rows(local: str | None) -> list[list[str]]:
+    """Linhas do Meta Ads. Com META_SOURCES (config), junta várias abas, cada uma
+    restrita ao seu intervalo [desde, ate] pela coluna de data — sem sobreposição.
+    --meta-file (teste local) continua lendo um único CSV, sem filtro."""
+    if local or not META_SOURCES:
+        return load_rows(META_CSV_URL, local)
+    header, out = None, []
+    for src in META_SOURCES:
+        rows = fetch_csv(EXPORT_URL.format(sid=src.get("sid") or SPREADSHEET_ID, gid=src["gid"]))
+        if not rows:
+            continue
+        h = rows[0]
+        if header is None:
+            header = h
+        # reordena as colunas desta aba na ordem do cabeçalho da primeira (casa por nome)
+        hn = [norm(x) for x in h]
+        pos = [hn.index(norm(c)) if norm(c) in hn else None for c in header]
+        di = next((i for i, x in enumerate(hn) if x in ("day", "dia", "data", "date")), 0)
+        lo, hi = src.get("desde") or "0000-00-00", src.get("ate") or "9999-99-99"
+        kept = 0
+        for r in rows[1:]:
+            d = parse_date(r[di] if di < len(r) else "")
+            if not d or not (lo <= d <= hi):
+                continue
+            out.append([(r[p] if p is not None and p < len(r) else "") for p in pos])
+            kept += 1
+        print(f"  meta gid {src['gid']}: {kept} linhas ({lo} a {hi})")
+    return [header or []] + out
 
 
 # --------------------------------------------------------------------------- #
@@ -525,7 +576,7 @@ def main():
     ap.add_argument("--out", default="dist/index.html")
     args = ap.parse_args()
 
-    meta_rows = load_rows(META_CSV_URL, args.meta_file)
+    meta_rows = load_meta_rows(args.meta_file)
     sales_rows = load_rows(SALES_CSV_URL, args.sales_file)
     data = process(meta_rows, sales_rows)
 

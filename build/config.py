@@ -24,13 +24,22 @@ from __future__ import annotations
 # GID_META / GID_SALES: o número depois de "gid=" na URL de cada aba.
 # A planilha precisa estar com o link público em modo "Qualquer pessoa com
 # o link pode visualizar" (o build lê via export CSV, SOMENTE LEITURA).
-SPREADSHEET_ID = "1i2qU4Xwfy3M1bpThUyh7A8C4e5dGrbILPss_okqq-7E"   # aba "QUERIES META TRADER LUCRATIVO"
+SPREADSHEET_ID = "1F8J_omHS6dB7mmW6uFBpDSNR1Mg4ba5V-5VYlcnRMc4"   # Meta Ads: abas "QUERIES DTL | META" + "QUERIES DTL RETROATIVO"
 # Opcional: se a lista de Compradores estiver em OUTRA planilha, coloque o ID
 # dela aqui. Vazio = Compradores na mesma planilha do Meta Ads (padrão).
 # Compradores fica em planilha separada (aba "hotmart").
 SPREADSHEET_ID_SALES = "1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE"
-GID_META = "0"              # QUERIES META TRADER LUCRATIVO
+GID_META = "0"              # QUERIES DTL | META
 GID_SALES = "1313255428"    # hotmart
+
+# Opcional: Meta Ads vindo de VÁRIAS abas, cada uma com seu intervalo de datas
+# (AAAA-MM-DD, inclusivo) — linhas fora do intervalo da aba são descartadas,
+# para as abas não se sobreporem. Vazio = só a aba GID_META, sem filtro.
+# "sid" opcional (padrão = SPREADSHEET_ID).
+META_SOURCES = [
+    {"gid": "0",          "desde": "2026-11-26"},   # QUERIES DTL | META (de 26/11/2026 em diante)
+    {"gid": "1051924679", "ate":   "2026-11-25"},   # QUERIES DTL RETROATIVO (antes de 26/11/2026)
+]
 
 # ==========================================================================
 # 2) REGRAS DE NEGÓCIO

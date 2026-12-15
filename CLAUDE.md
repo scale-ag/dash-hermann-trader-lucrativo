@@ -87,7 +87,8 @@ Meta Ads e Compradores ficam em **planilhas separadas**.
 
 | Fonte | Planilha (`SPREADSHEET_ID*`) | gid | Aba |
 |-------|------------------------------|-----|-----|
-| **Meta Ads** | `1i2qU4Xwfy3M1bpThUyh7A8C4e5dGrbILPss_okqq-7E` | `0` | QUERIES META TRADER LUCRATIVO (**só esta aba**) |
+| **Meta Ads** (de 26/11/2026 em diante) | `1F8J_omHS6dB7mmW6uFBpDSNR1Mg4ba5V-5VYlcnRMc4` | `0` | QUERIES DTL \| META |
+| **Meta Ads** (antes de 26/11/2026) | `1F8J_omHS6dB7mmW6uFBpDSNR1Mg4ba5V-5VYlcnRMc4` | `1051924679` | QUERIES DTL RETROATIVO |
 | **Compradores** | `1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE` | `1313255428` | hotmart (**só esta aba**) |
 
 **Colunas reais — Meta Ads** (o `header_index` do `build.py` casa por nome, a
@@ -99,6 +100,13 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
 — receita = **Faturamento** (`R$ 1.490,71`), valor da linha como cai na planilha.
 
 ### Pontos de atenção deste cliente (verificado em 11/12/2026)
+
+- **Meta Ads em 2 abas, sem sobreposição** (`META_SOURCES` em `build/config.py`, desde
+  15/12/2026): da aba *QUERIES DTL | META* só entram datas **≥ 26/11/2026**; da
+  *QUERIES DTL RETROATIVO* só datas **≤ 25/11/2026** (as duas trazem dias repetidos,
+  o filtro por data evita contar gasto 2×). A planilha nova está com download
+  desativado para leitores — o `/export` cai no login do Google e o build lê pelo
+  endpoint `gviz` (fallback automático em `fetch_csv`).
 
 - **Datas** de Compradores em `DD-MM-AAAA HH:MM` — o build usa só a data (hora ignorada).
 - **Status:** só conta **`APPROVED`** (`PAID_STATUSES`). A Hotmart grava a mesma venda
