@@ -350,7 +350,7 @@ function renderFunnel(id, steps){
       <div class="step-main"><div class="m-label">${s[0]}</div>
         <div class="m-val"${hi?` style="color:${color}"`:''}>${s[1]}</div>
         ${s[5]?`<div class="m-delta">${s[5]}</div>`:''}</div>
-      <div class="secs">${secs}</div></div>`;
+      <div class="secs" style="grid-template-columns:repeat(${Math.min(2,s[2].length)||1},auto)">${secs}</div></div>`;
   }).join('');
 }
 function funnelSteps(t, tp){
@@ -364,7 +364,7 @@ function funnelSteps(t, tp){
     ['Compras Front', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['Taxa Compra',pct(d.convchk)],['Conv. LP',pct(d.convlp)],['ROAS Front',roasf(d.roasF)]], 'vendas', '--c7', deltaBadge(t.vendas, P('vendas'), 'vendas')],
     ['Upsell · Downsell', intf(t.up)+' · '+intf(t.down), [['Taxa Upsell',pct(d.tup)],['Taxa Downsell',pct(d.tdown)],['ROAS Funil',roasf(d.roasFun)]], 'up', '--c8', deltaBadge(t.up+t.down, tp?(tp.up+tp.down):null, 'up')],
     ['Ascensão', intf(t.asc), [['Taxa Ascensão',pct(d.tasc)]], 'asc', '--c10', deltaBadge(t.asc, P('asc'), 'asc')],
-    ['Faturamento', brl(t.fat), [['ROAS Total',roasf(d.roasT),'roas'],['Ticket Méd. Funil',brl(d.ticketFun)],['Ticket Méd. c/ Ascensão',brl(d.ticketAsc)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
+    ['Faturamento', brl(t.fat), [['ROAS Total',roasf(d.roasT),'roas'],['Ticket Funil',brl(d.ticketFun)],['Ticket c/ Asc.',brl(d.ticketAsc)]], 'fat', '--heat-fat', deltaBadge(t.fat, P('fat'), 'fat')],
   ];
 }
 function convCharts(id1,id2,id3,dd){
