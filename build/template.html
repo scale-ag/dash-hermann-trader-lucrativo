@@ -22,6 +22,7 @@
   <aside class="sidebar">
     <div class="logo"><div class="logo-main" id="logoMain"></div><div class="logo-sub" id="logoSub"></div></div>
     <div class="sec">Dashboards</div>
+    <div class="nav-item" data-page="kpi"><span class="ic">◎</span> Central de KPIs</div>
     <div class="nav-item active" data-page="geral"><span class="ic">◱</span> Visão Geral</div>
     <div class="nav-item" data-page="meta"><span class="ic">◨</span> Meta Ads</div>
     <div class="nav-item" data-page="rel"><span class="ic">▤</span> Relatórios</div>
@@ -67,6 +68,35 @@
     </div>
 
     <div class="page-content">
+      <!-- ===================== CENTRAL DE KPIs (globo + quadros HUD) ===================== -->
+      <div class="page" id="page-kpi">
+        <div class="kc">
+          <div class="kc-head">
+            <div><div class="kc-title">Central de KPIs</div>
+              <div class="kc-sub">Períodos fixos (hoje = <span id="kcToday"></span>) · não usa o filtro de datas do topo · custos seguem o toggle de imposto</div></div>
+          </div>
+          <div class="kc-stage">
+            <div class="hud hud-roas" id="kcRoas"></div>
+            <div class="hud hud-inv" id="kcInv"></div>
+            <div class="kc-globe">
+              <canvas id="kcGlobe"></canvas>
+              <div class="kc-globe-cap"><span id="kcGlobeTitle">Vendas por local</span><div class="chips kc-chips" id="kcGlobeWin"></div></div>
+              <div class="kc-locs" id="kcLocs"></div>
+            </div>
+            <div class="hud hud-fat" id="kcFat"></div>
+            <div class="hud hud-lucro" id="kcLucro"></div>
+          </div>
+          <div class="hud hud-wide">
+            <div class="hud-h"><span>Melhores campanhas · conjuntos · criativos</span><span class="hud-tag">só tráfego Meta Ads</span><div class="chips kc-chips" id="kcRankWin"></div></div>
+            <div class="kc-rank">
+              <div><div class="kc-rank-t">Melhores campanhas e seus conjuntos e criativos</div><div class="kc-tbl" id="kcTree"></div></div>
+              <div><div class="kc-rank-t">Melhores criativos isolados</div><div class="kc-tbl" id="kcAds"></div></div>
+            </div>
+            <p class="kc-note">Ordenado por ROAS (faturamento das vendas atribuídas ao Meta ÷ gasto, com imposto se ligado). Só entram itens com ao menos 1 venda Front. CAC e Ticket médio = por compra Front. "Melhor campanha" = onde o criativo tem o maior ROAS.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- ===================== PÁGINA 1: VISÃO GERAL ===================== -->
       <div class="page active" id="page-geral">
         <h2 class="sec-title">Funil &amp; evolução diária</h2>

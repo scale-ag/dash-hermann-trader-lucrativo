@@ -269,6 +269,46 @@ def product_kind(prod: str) -> str:
     return "other"
 
 
+# ----- Local da venda a partir do telefone (só UF/país — sem o número) ----- #
+_DDD_UF = {}
+for _uf, _ddds in {
+    "SP": "11 12 13 14 15 16 17 18 19", "RJ": "21 22 24", "ES": "27 28",
+    "MG": "31 32 33 34 35 37 38", "PR": "41 42 43 44 45 46", "SC": "47 48 49",
+    "RS": "51 53 54 55", "DF": "61", "GO": "62 64", "TO": "63", "MT": "65 66",
+    "MS": "67", "AC": "68", "RO": "69", "BA": "71 73 74 75 77", "SE": "79",
+    "PE": "81 87", "AL": "82", "PB": "83", "RN": "84", "CE": "85 88", "PI": "86 89",
+    "PA": "91 93 94", "AM": "92 97", "RR": "95", "AP": "96", "MA": "98 99",
+}.items():
+    for _d in _ddds.split():
+        _DDD_UF[_d] = _uf
+# Códigos de país (mais longos primeiro na busca). Só os que costumam aparecer.
+_DIAL = {"1": "US", "351": "PT", "44": "GB", "34": "ES", "39": "IT", "49": "DE", "33": "FR",
+         "41": "CH", "32": "BE", "31": "NL", "353": "IE", "54": "AR", "598": "UY",
+         "595": "PY", "56": "CL", "57": "CO", "52": "MX", "51": "PE", "591": "BO",
+         "593": "EC", "58": "VE", "60": "MY", "61": "AU", "81": "JP", "244": "AO",
+         "258": "MZ", "27": "ZA", "971": "AE", "972": "IL", "47": "NO", "46": "SE",
+         "45": "DK", "48": "PL", "43": "AT", "64": "NZ", "65": "SG", "86": "CN"}
+
+
+def loc_from_phone(p: str) -> str:
+    """'BR-SP' para telefone brasileiro (pelo DDD), 'PT'/'US'… para o exterior,
+    '' quando não dá para saber. Nunca devolve o número."""
+    d = re.sub(r"\D", "", p or "")
+    if (p or "").strip().startswith("+") and not d.startswith("55"):
+        for n in (3, 2, 1):
+            if d[:n] in _DIAL:
+                return _DIAL[d[:n]]
+        return ""
+    if len(d) in (12, 13) and d.startswith("55"):
+        d = d[2:]
+    if len(d) in (10, 11) and d[:2] in _DDD_UF:
+        return "BR-" + _DDD_UF[d[:2]]
+    for n in (3, 2, 1):
+        if len(d) >= 9 and d[:n] in _DIAL:
+            return _DIAL[d[:n]]
+    return ""
+
+
 # ----- Máscara de PII (a página publicada é pública) ----- #
 def mask_email(e: str) -> str:
     e = (e or "").strip()
@@ -385,6 +425,7 @@ def process(meta_rows, sales_rows):
          "name": ["cliente / nome", "nome", "full_name"],
          "email": ["cliente / e-mail", "e-mail", "email"],
          "prod": ["produto", "product"],
+         "phone": ["telefone", "celular", "phone", "whatsapp"],
          # Receita do funil = coluna "Faturamento" (Valor + orderbumps por comprador),
          # por isso "faturamento" vem ANTES de "valor" nos aliases.
          "val": ["faturamento", "valor da venda", "valor", "value", "amount"],
@@ -490,6 +531,7 @@ def process(meta_rows, sales_rows):
             "lk": linked,
             "nm": first_last_initial(cell(row, sidx["name"])),
             "em": mask_email(cell(row, sidx["email"])),
+            "loc": loc_from_phone(cell(row, sidx["phone"])),
         })
 
     dates = sorted({d for d in ([m["d"] for m in meta if m["d"]] + [s["d"] for s in sales if s["d"]])})

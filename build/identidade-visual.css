@@ -76,3 +76,12 @@
   /* visão macro: nível do funil (front / +up+down / +ascensão) */
   --tier-front:#34D399; --tier-funil:#FBBF24; --tier-total:#A78BFA; --tier-neg:#F87171;
 }
+
+/* ===== Central de KPIs (sala de controle): sempre escura, nos dois temas ===== */
+:root{
+  --kc-bg:#040b16; --kc-bg2:#071a2e; --kc-grid:rgba(56,189,248,.07);
+  --kc-line:#1ea7ff; --kc-line-soft:rgba(30,167,255,.35); --kc-glow:rgba(30,167,255,.45);
+  --kc-panel:rgba(6,30,56,.72); --kc-ink:#e6f6ff; --kc-muted:#7fb4d6;
+  --kc-dot:rgba(90,195,255,.8); --kc-dot-dim:rgba(64,180,255,.14); --kc-sphere:#06213d;
+  --kc-hot:#ffd166; --kc-hot2:#ff7a59; --kc-good:#34e3a0; --kc-bad:#ff5c7a; --kc-warn:#ffd166;
+}

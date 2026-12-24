@@ -819,6 +819,214 @@ async function iaLoadLatest(){
 }
 function renderIA(){ iaStatusText(); iaRenderWin(); iaLoadLatest(); }
 
+/* ===================== CENTRAL DE KPIs (globo + quadros HUD) =====================
+   Períodos FIXOS a partir de hoje (B.today, BRT) — não usa o filtro de datas do topo.
+   Custos seguem o toggle de imposto. ROAS/Faturamento/Lucro "gerais" = todas as
+   vendas (como a Visão Geral); "Meta" = só vendas atribuídas ao Meta (meta=1). */
+const KC_WINS=[['hoje','Hoje'],['ontem','Ontem'],['3d','3 dias'],['7d','7 dias'],['mes','Mês']];
+STATE.kcGeo=localStorage.getItem('kc_geo')||'7d';
+STATE.kcRank=localStorage.getItem('kc_rank')||'7d';
+function kcRange(id){
+  if(id==='hoje') return [TODAY,TODAY];
+  if(id==='ontem'){ const y=addDays(TODAY,-1); return [y,y]; }
+  if(id==='3d') return [addDays(TODAY,-2),TODAY];
+  if(id==='7d') return [addDays(TODAY,-6),TODAY];
+  return [TODAY.slice(0,8)+'01',TODAY];
+}
+const kcSales=(id,metaOnly)=>{ const [a,b]=kcRange(id); return SALES.filter(s=>inRange(s.d,a,b)&&(!metaOnly||s.meta)); };
+const kcMeta=id=>{ const [a,b]=kcRange(id); return META.filter(m=>inRange(m.d,a,b)); };
+function kcTot(id,metaOnly){ return totals(kcSales(id,metaOnly),kcMeta(id)); }
+function kcRoasCls(v){ if(v==null||!isFinite(v)) return ''; const t=ROAS_TARGET||2; return v>=t?'good':(v>=1?'warn':'bad'); }
+const kcPL=v=>(v==null||!isFinite(v))?'':(v>=0?'good':'bad');
+function kcHud(title,tag,heroLabel,heroVal,heroCls,sub,rows){
+  return `<div class="hud-h"><span>${title}</span>${tag?`<span class="hud-tag">${tag}</span>`:''}</div>
+    <div class="hud-hero"><div class="hud-hv ${heroCls||''}">${heroVal}</div><div class="hud-hl">${heroLabel}</div></div>
+    ${sub?`<div class="hud-sub">${sub}</div>`:''}
+    <div class="hud-rows">${rows.map(r=>`<div class="hud-row"><span>${r[0]}</span><b class="${r[2]||''}">${r[1]}</b></div>`).join('')}</div>`;
+}
+function kcChips(id,cur,key){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML=KC_WINS.map(w=>`<button class="kchip${w[0]===cur?' on':''}" data-w="${w[0]}">${w[1]}</button>`).join('');
+  el.querySelectorAll('.kchip').forEach(b=>b.onclick=()=>{ STATE[key]=b.dataset.w; localStorage.setItem(key==='kcGeo'?'kc_geo':'kc_rank',b.dataset.w); renderKPI(); });
+}
+function kcRenderHuds(){
+  const P={}; ['hoje','ontem','3d','7d','mes'].forEach(id=>{ const t=kcTot(id,false), d=derive(t); P[id]={t,d,g:d.gasto,f:t.fat,roas:d.roas,lucro:t.fat-d.gasto}; });
+  const dm=derive(kcTot('hoje',true));
+  const h=P.hoje;
+  document.getElementById('kcRoas').innerHTML=kcHud('ROAS','',
+    'Geral hoje', roasf(h.roas), kcRoasCls(h.roas), `Meta de ROAS: ${roasf(ROAS_TARGET)} · todas as vendas ÷ investimento`,
+    [['ROAS Meta hoje <small>(só tráfego)</small>',roasf(dm.roas),kcRoasCls(dm.roas)],
+     ['Ontem',roasf(P.ontem.roas),kcRoasCls(P.ontem.roas)],['Últimos 3 dias',roasf(P['3d'].roas),kcRoasCls(P['3d'].roas)],
+     ['Semana (7 dias)',roasf(P['7d'].roas),kcRoasCls(P['7d'].roas)],['Mês',roasf(P.mes.roas),kcRoasCls(P.mes.roas)]]);
+  document.getElementById('kcInv').innerHTML=kcHud('Valor investido',STATE.tax?'c/ imposto':'sem imposto',
+    'Hoje', brl(h.g), '', STATE.tax?`No gerenciador (sem imposto): ${brl(h.t.sp)}`:'Valor do gerenciador',
+    [['Ontem',brl(P.ontem.g)],['Últimos 3 dias',brl(P['3d'].g)],['Últimos 7 dias',brl(P['7d'].g)],['Mês',brl(P.mes.g)]]);
+  document.getElementById('kcFat').innerHTML=kcHud('Faturamento','todas as vendas',
+    'Hoje', brl(h.f), '', `${intf(h.t.vendas)} vendas Front · ${intf(h.t.up+h.t.down+h.t.asc)} up/down/ascensão`,
+    [['Ontem',brl(P.ontem.f)],['Últimos 3 dias',brl(P['3d'].f)],['Últimos 7 dias',brl(P['7d'].f)],['Mês',brl(P.mes.f)]]);
+  document.getElementById('kcLucro').innerHTML=kcHud('Lucro','',
+    'Hoje', brl(h.lucro), kcPL(h.lucro), 'Faturamento − investimento',
+    [['Ontem',brl(P.ontem.lucro),kcPL(P.ontem.lucro)],['Últimos 3 dias',brl(P['3d'].lucro),kcPL(P['3d'].lucro)],
+     ['Últimos 7 dias',brl(P['7d'].lucro),kcPL(P['7d'].lucro)],['Mês',brl(P.mes.lucro),kcPL(P.mes.lucro)]]);
+}
+
+/* ---- rankings (só tráfego Meta) ---- */
+function kcAgg(fS,fM,keyFn){
+  const m={}; const g=k=>m[k]||(m[k]=newBucket());
+  fM.forEach(r=>{ const a=g(keyFn(r)); a.sp+=r.sp; a.im+=r.im; a.cl+=r.cl; a.pv+=r.pv; a.ck+=r.ck; });
+  fS.forEach(r=>addSales(g(keyFn(r)),r));
+  return m;
+}
+function kcRanked(m){
+  return Object.entries(m).map(([k,a])=>({k,a,d:derive(a)})).filter(x=>x.a.vendas>0)
+    .sort((x,y)=>((y.d.roas??Infinity)-(x.d.roas??Infinity))||(y.a.fat-x.a.fat));
+}
+const KC_SEP='\u0001';
+const kcName=t=>`<span class="kc-name" title="${esc(t)}">${esc(t)}</span>`;
+function kcCells(x){ return `<td>${brl(x.d.gasto)}</td><td>${intf(x.a.vendas)}</td><td>${brl(x.a.fat)}</td><td class="${kcRoasCls(x.d.roas)}">${roasf(x.d.roas)}</td><td>${brl(x.d.cac)}</td><td>${brl(x.d.ticket)}</td>`; }
+const KC_HEAD='<th>Gasto</th><th>Vendas</th><th>Fat.</th><th>ROAS</th><th>CAC</th><th>Ticket</th>';
+function kcRenderRank(){
+  const fS=kcSales(STATE.kcRank,true), fM=kcMeta(STATE.kcRank);
+  const camps=kcRanked(kcAgg(fS,fM,r=>r.camp)).slice(0,5);
+  const sets=kcRanked(kcAgg(fS,fM,r=>r.camp+KC_SEP+r.adset));
+  const ads=kcRanked(kcAgg(fS,fM,r=>r.camp+KC_SEP+r.adset+KC_SEP+r.ad));
+  let rows='';
+  camps.forEach(c=>{
+    rows+=`<tr class="lv0"><td><span class="lvl">Campanha</span>${kcName(c.k)}</td>${kcCells(c)}</tr>`;
+    sets.filter(s=>s.k.startsWith(c.k+KC_SEP)).slice(0,3).forEach(s=>{
+      const sn=s.k.split(KC_SEP)[1];
+      rows+=`<tr class="lv1"><td><span class="lvl">Conjunto</span>${kcName(sn)}</td>${kcCells(s)}</tr>`;
+      ads.filter(a=>a.k.startsWith(s.k+KC_SEP)).slice(0,2).forEach(a=>{
+        rows+=`<tr class="lv2"><td><span class="lvl">Criativo</span>${kcName(a.k.split(KC_SEP)[2])}</td>${kcCells(a)}</tr>`;
+      });
+    });
+  });
+  document.getElementById('kcTree').innerHTML=rows?`<table><thead><tr><th>Campanha › conjunto › criativo</th>${KC_HEAD}</tr></thead><tbody>${rows}</tbody></table>`
+    :'<div class="empty">Sem vendas atribuídas ao Meta neste período.</div>';
+  /* criativos isolados (somados em todas as campanhas) + melhor campanha de cada um */
+  const byAd=kcRanked(kcAgg(fS,fM,r=>r.ad)).slice(0,12);
+  const adCamp=kcRanked(kcAgg(fS,fM,r=>r.ad+KC_SEP+r.camp));
+  const nCamps={}; fM.concat(fS).forEach(r=>{ (nCamps[r.ad]=nCamps[r.ad]||new Set()).add(r.camp); });
+  const arows=byAd.map(x=>{
+    const best=adCamp.find(y=>y.k.startsWith(x.k+KC_SEP));
+    const bc=best?best.k.split(KC_SEP)[1]:'—', n=(nCamps[x.k]||new Set()).size;
+    const link=AD_LINKS[x.k]?` <a href="${esc(AD_LINKS[x.k])}" target="_blank" rel="noopener">▸</a>`:'';
+    return `<tr><td>${kcName(x.k)}${link}<span class="camp"><span class="kc-name" title="${esc(bc)}">Melhor campanha: ${esc(bc)}</span>${best?`ROAS ${roasf(best.d.roas)}`:''}${n>1?` · em ${n} campanhas`:''}</span></td>
+      <td>${intf(x.a.vendas)}</td><td class="${kcRoasCls(x.d.roas)}">${roasf(x.d.roas)}</td><td>${brl(x.d.cac)}</td><td>${brl(x.d.ticket)}</td><td>${brl(x.d.gasto)}</td></tr>`;
+  }).join('');
+  document.getElementById('kcAds').innerHTML=arows?`<table><thead><tr><th>Criativo · campanha</th><th>Vendas</th><th>ROAS</th><th>CAC</th><th>Ticket</th><th>Gasto</th></tr></thead><tbody>${arows}</tbody></table>`
+    :'<div class="empty">Sem vendas atribuídas ao Meta neste período.</div>';
+}
+
+/* ---- globo ---- */
+const KC_UF={AC:[-9.97,-67.81],AL:[-9.67,-35.74],AP:[0.03,-51.07],AM:[-3.12,-60.02],BA:[-12.97,-38.5],CE:[-3.73,-38.52],
+  DF:[-15.79,-47.88],ES:[-20.32,-40.34],GO:[-16.69,-49.26],MA:[-2.53,-44.3],MT:[-15.6,-56.1],MS:[-20.44,-54.65],
+  MG:[-19.92,-43.94],PA:[-1.46,-48.5],PB:[-7.12,-34.86],PR:[-25.43,-49.27],PE:[-8.05,-34.88],PI:[-5.09,-42.8],
+  RJ:[-22.91,-43.17],RN:[-5.79,-35.21],RS:[-30.03,-51.23],RO:[-8.76,-63.9],RR:[2.82,-60.67],SC:[-27.6,-48.55],
+  SP:[-23.55,-46.63],SE:[-10.91,-37.07],TO:[-10.18,-48.33]};
+const KC_CC={US:[39,-98,'EUA'],PT:[39.6,-8.2,'Portugal'],GB:[52.5,-1.5,'Reino Unido'],ES:[40.3,-3.7,'Espanha'],IT:[42.8,12.5,'Itália'],
+  DE:[51.1,10.4,'Alemanha'],FR:[46.6,2.4,'França'],CH:[46.8,8.2,'Suíça'],BE:[50.6,4.5,'Bélgica'],NL:[52.2,5.3,'Holanda'],
+  IE:[53.3,-8,'Irlanda'],AR:[-34.6,-58.4,'Argentina'],UY:[-34.9,-56.2,'Uruguai'],PY:[-25.3,-57.6,'Paraguai'],CL:[-33.4,-70.6,'Chile'],
+  CO:[4.6,-74.1,'Colômbia'],MX:[19.4,-99.1,'México'],PE:[-12,-77,'Peru'],BO:[-16.5,-68.1,'Bolívia'],EC:[-0.2,-78.5,'Equador'],
+  VE:[10.5,-66.9,'Venezuela'],MY:[3.1,101.7,'Malásia'],AU:[-33.9,151.2,'Austrália'],JP:[35.7,139.7,'Japão'],AO:[-8.8,13.2,'Angola'],
+  MZ:[-25.9,32.6,'Moçambique'],ZA:[-26.2,28,'África do Sul'],AE:[25.2,55.3,'Emirados'],IL:[32.1,34.8,'Israel'],NO:[59.9,10.8,'Noruega'],
+  SE:[59.3,18.1,'Suécia'],DK:[55.7,12.6,'Dinamarca'],PL:[52.2,21,'Polônia'],AT:[48.2,16.4,'Áustria'],NZ:[-36.8,174.8,'Nova Zelândia'],
+  SG:[1.35,103.8,'Singapura'],CN:[39.9,116.4,'China']};
+function kcLocInfo(loc){
+  if(!loc) return null;
+  if(loc.startsWith('BR-')){ const c=KC_UF[loc.slice(3)]; return c?{lat:c[0],lon:c[1],name:loc.slice(3)}:null; }
+  const c=KC_CC[loc]; return c?{lat:c[0],lon:c[1],name:c[2]}:null;
+}
+const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0};
+function kcScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+function kcLoadGlobe(){
+  if(KG.state!=='idle') return; KG.state='loading';
+  const C='https://cdn.jsdelivr.net/npm/';
+  kcScript(C+'d3-array@3/dist/d3-array.min.js').then(()=>kcScript(C+'d3-geo@3/dist/d3-geo.min.js'))
+    .then(()=>kcScript(C+'topojson-client@3/dist/topojson-client.min.js'))
+    .then(()=>fetch(C+'world-atlas@2/land-110m.json')).then(r=>r.json())
+    .then(t=>{ KG.dots=kcLandDots(topojson.feature(t,t.objects.land)); KG.state='ready'; })
+    .catch(()=>{ KG.dots=[]; KG.state=window.d3&&d3.geoOrthographic?'ready':'nolib'; });
+}
+/* pontos de terra: rasteriza o mapa num canvas equirretangular e amostra os pixels */
+function kcLandDots(land){
+  const W=720,H=360, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); const pr=d3.geoEquirectangular().scale(W/(2*Math.PI)).translate([W/2,H/2]);
+  x.fillStyle='#000'; x.beginPath(); d3.geoPath(pr,x)(land); x.fill();
+  const img=x.getImageData(0,0,W,H).data, out=[], step=1.7;
+  for(let lat=-58;lat<=80;lat+=step){
+    const n=Math.max(1,Math.round(360*Math.cos(lat*Math.PI/180)/step));
+    for(let i=0;i<n;i++){ const lon=-180+i*360/n;
+      const px=Math.min(W-1,Math.floor((lon+180)/360*W)), py=Math.min(H-1,Math.floor((90-lat)/180*H));
+      if(img[(py*W+px)*4+3]>100) out.push([lon,lat]); }
+  }
+  return out;
+}
+function kcGeoData(){
+  const m={}; kcSales(STATE.kcGeo,false).forEach(s=>{ const k=s.loc||''; m[k]=(m[k]||0)+1; });
+  return m;
+}
+function kcRenderLocs(){
+  const m=kcGeoData(), tot=Object.values(m).reduce((a,b)=>a+b,0);
+  const pts=[]; Object.entries(m).forEach(([k,n])=>{ const i=kcLocInfo(k); if(i) pts.push({...i,n,br:k.startsWith('BR-')}); });
+  pts.sort((a,b)=>b.n-a.n); KG.pts=pts;
+  const br=pts.filter(p=>p.br).reduce((a,p)=>a+p.n,0), ex=pts.filter(p=>!p.br).reduce((a,p)=>a+p.n,0), sem=tot-br-ex;
+  document.getElementById('kcLocs').innerHTML = tot ? pts.slice(0,6).map(p=>`<span><i class="dot"></i>${esc(p.name)} <b>${intf(p.n)}</b></span>`).join('')
+    + `<span>Brasil <b>${intf(br)}</b> · Exterior <b>${intf(ex)}</b>${sem?` · sem local <b>${intf(sem)}</b>`:''}</span>` : '<span>Sem vendas no período</span>';
+}
+function kcFrame(ts){
+  KG.raf=0;
+  if(STATE.page!=='kpi' || document.hidden) return;
+  const cv=document.getElementById('kcGlobe'); if(!cv){return;}
+  const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  const R=Math.max(60,Math.min(w,h)*0.38), cx=w/2, cy=h/2;
+  const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; KG.rot[0]+=dt*0.006;
+  /* halo */
+  let g=ctx.createRadialGradient(cx,cy,R*0.85,cx,cy,R*1.45); g.addColorStop(0,'rgba(30,167,255,.28)'); g.addColorStop(1,'rgba(30,167,255,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.45,0,7); ctx.fill();
+  g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R); g.addColorStop(0,'#0b3a66'); g.addColorStop(1,cvar('--kc-sphere')||'#06213d');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.fill();
+  /* órbitas decorativas */
+  ctx.save(); ctx.translate(cx,cy); ctx.strokeStyle='rgba(30,167,255,.22)'; ctx.lineWidth=1;
+  for(let i=0;i<3;i++){ ctx.save(); ctx.rotate(ts/9000*(i%2?-1:1)+i*1.1); ctx.beginPath(); ctx.ellipse(0,0,R*1.28,R*(0.32+i*0.12),0,0,7); ctx.stroke(); ctx.restore(); }
+  ctx.restore();
+  if(KG.state==='ready' && window.d3){
+    const proj=d3.geoOrthographic().scale(R).translate([cx,cy]).rotate([KG.rot[0],KG.rot[1]]).clipAngle(90);
+    const center=[-KG.rot[0],-KG.rot[1]], HALF=Math.PI/2;
+    ctx.strokeStyle='rgba(30,167,255,.13)'; ctx.lineWidth=.6; ctx.beginPath(); d3.geoPath(proj,ctx)(d3.geoGraticule10()); ctx.stroke();
+    ctx.fillStyle=cvar('--kc-dot')||'#40b4ff';
+    const ds=Math.max(1.4,R/135);
+    for(const p of KG.dots){ if(d3.geoDistance(p,center)>HALF) continue; const q=proj(p); ctx.fillRect(q[0]-ds/2,q[1]-ds/2,ds,ds); }
+    const mx=KG.pts.length?KG.pts[0].n:1, labels=[];
+    KG.pts.forEach((p,i)=>{
+      const ll=[p.lon,p.lat]; if(d3.geoDistance(ll,center)>HALF*0.98) return; const q=proj(ll);
+      const s=2.2+5*Math.sqrt(p.n/mx), ph=((ts/1400)+i*0.17)%1;
+      ctx.strokeStyle=`rgba(255,209,102,${(1-ph)*.85})`; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(q[0],q[1],s+ph*s*3.2,0,7); ctx.stroke();
+      ctx.shadowColor='#ffd166'; ctx.shadowBlur=12; ctx.fillStyle=i<3?'#ff9f43':'#ffd166'; ctx.beginPath(); ctx.arc(q[0],q[1],s,0,7); ctx.fill(); ctx.shadowBlur=0;
+      if(i<5) labels.push([q[0]+s+6,q[1]+4,`${p.name} · ${p.n}`]);
+    });
+    /* rótulos dos 5 maiores, sem sobrepor (empurra para baixo se colidir) */
+    ctx.font='600 11px system-ui,Segoe UI,sans-serif'; const used=[];
+    labels.forEach(([x,y,t])=>{ let yy=y; while(used.some(u=>Math.abs(u[1]-yy)<13 && Math.abs(u[0]-x)<70)) yy+=13; used.push([x,yy]);
+      ctx.fillStyle='rgba(2,12,24,.7)'; const tw=ctx.measureText(t).width; ctx.fillRect(x-3,yy-10,tw+6,14);
+      ctx.fillStyle='rgba(230,246,255,.95)'; ctx.fillText(t,x,yy); });
+  }
+  /* borda luminosa */
+  ctx.strokeStyle='rgba(30,167,255,.65)'; ctx.lineWidth=1.2; ctx.shadowColor='rgba(30,167,255,.8)'; ctx.shadowBlur=14;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke(); ctx.shadowBlur=0;
+  KG.raf=requestAnimationFrame(kcFrame);
+}
+function kcStart(){ if(!KG.raf){ KG.last=0; KG.raf=requestAnimationFrame(kcFrame); } }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && STATE.page==='kpi') kcStart(); });
+function renderKPI(){
+  document.getElementById('kcToday').textContent=brdate(TODAY);
+  kcChips('kcGlobeWin',STATE.kcGeo,'kcGeo'); kcChips('kcRankWin',STATE.kcRank,'kcRank');
+  kcRenderHuds(); kcRenderRank(); kcRenderLocs();
+  kcLoadGlobe(); kcStart();
+}
+
 /* ---------------- date presets ---------------- */
 const PRESETS=[
   ['hoje','Hoje',()=>[TODAY,TODAY]],
@@ -914,12 +1122,13 @@ function setPage(p){ STATE.page=p;
   document.getElementById('page-meta').classList.toggle('active',p==='meta');
   document.getElementById('page-rel').classList.toggle('active',p==='rel');
   document.getElementById('page-ia').classList.toggle('active',p==='ia');
-  document.getElementById('ptitle').textContent = p==='meta'?'Meta Ads':(p==='rel'?'Relatórios':(p==='ia'?'IA Insights':'Visão Geral'));
+  document.getElementById('page-kpi').classList.toggle('active',p==='kpi');
+  document.getElementById('ptitle').textContent = p==='meta'?'Meta Ads':(p==='rel'?'Relatórios':(p==='ia'?'IA Insights':(p==='kpi'?'Central de KPIs':'Visão Geral')));
   document.getElementById('navToggle').checked=false;
   history.replaceState(null,'', '#'+p);
   renderAll();
 }
-function renderAll(){ if(STATE.page==='meta') renderMeta(); else if(STATE.page==='rel') renderRelatorios(); else if(STATE.page==='ia') renderIA(); else renderGeral(); }
+function renderAll(){ if(STATE.page==='kpi') renderKPI(); else if(STATE.page==='meta') renderMeta(); else if(STATE.page==='rel') renderRelatorios(); else if(STATE.page==='ia') renderIA(); else renderGeral(); }
 
 /* Tema ESCURO é o padrão; só fica claro se o usuário tiver escolhido 'light'. */
 function applyTheme(){ const t=localStorage.getItem('dm_theme'); if(t==='light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme','dark'); }
@@ -965,7 +1174,7 @@ document.getElementById('buildFoot2').textContent='· build __BUILD_ID__';
 
 syncDateInputs(); iaStatusText();
 document.getElementById('taxToggle').classList.toggle('on', STATE.tax);  /* imposto Meta ON por padrão */
-setPage(location.hash==='#meta'?'meta':(location.hash==='#rel'?'rel':(location.hash==='#ia'?'ia':'geral')));
+setPage(({'#meta':'meta','#rel':'rel','#ia':'ia','#kpi':'kpi'})[location.hash]||'geral');
 
 /* ---------------- Aviso de nova versão (sem recarregar por cima do usuário) ----------------
    O build publica uma versão nova a cada ~30 min, mas o GitHub Pages serve o HTML
