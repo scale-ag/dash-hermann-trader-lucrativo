@@ -346,22 +346,23 @@
   .kc-title{font-size:15px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--kc-line); text-shadow:0 0 12px var(--kc-glow)}
   .kc-sub{font-size:11px; color:var(--kc-muted); margin-top:3px}
   .kc-stage{display:grid; gap:16px; align-items:stretch;
-    grid-template-columns:minmax(250px,1fr) minmax(320px,1.25fr) minmax(250px,1fr);
+    grid-template-columns:minmax(250px,1fr) minmax(360px,1.4fr) minmax(250px,1fr);
     grid-template-areas:"roas globe inv" "fat globe lucro"}
   .hud-roas{grid-area:roas} .hud-inv{grid-area:inv} .hud-fat{grid-area:fat} .hud-lucro{grid-area:lucro}
-  .kc-globe{grid-area:globe; position:relative; min-height:440px; display:flex; flex-direction:column; align-items:center; justify-content:center}
-  #kcGlobe{width:100%; height:100%; min-height:380px; display:block}
+  .kc-globe{grid-area:globe; position:relative; min-height:540px; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  #kcGlobe{width:100%; height:100%; min-height:470px; display:block; cursor:grab; touch-action:none}
+  #kcGlobe.grab{cursor:grabbing}
   .kc-globe-cap{position:absolute; top:0; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--kc-muted)}
   .kc-locs{position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:center; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--kc-muted)}
   .kc-locs b{color:var(--kc-ink); font-weight:600; font-variant-numeric:tabular-nums}
   .kc-locs .dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--kc-hot); box-shadow:0 0 8px var(--kc-hot); margin-right:5px; vertical-align:1px}
   @media(max-width:1180px){
     .kc-stage{grid-template-columns:1fr 1fr; grid-template-areas:"globe globe" "roas inv" "fat lucro"}
-    .kc-globe{min-height:380px}
+    .kc-globe{min-height:460px}
   }
   @media(max-width:680px){
     .kc-stage{grid-template-columns:1fr; grid-template-areas:"globe" "roas" "inv" "fat" "lucro"}
-    .kc-globe{min-height:320px} #kcGlobe{min-height:280px}
+    .kc-globe{min-height:400px} #kcGlobe{min-height:340px}
   }
 
   /* quadro HUD: cantos chanfrados + contorno neon + listras */

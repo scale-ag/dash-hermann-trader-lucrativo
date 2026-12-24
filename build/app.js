@@ -937,7 +937,19 @@ function kcLocInfo(loc){
   if(loc.startsWith('BR-')){ const c=KC_UF[loc.slice(3)]; return c?{lat:c[0],lon:c[1],name:loc.slice(3)}:null; }
   const c=KC_CC[loc]; return c?{lat:c[0],lon:c[1],name:c[2]}:null;
 }
-const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0};
+const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0, drag:null, idleUntil:0, bound:false};
+/* arrastar com mouse/dedo gira o globo em qualquer direção; o giro automático
+   pausa enquanto arrasta e volta 3 s depois de soltar */
+function kcBindDrag(){
+  const cv=document.getElementById('kcGlobe'); if(!cv||KG.bound) return; KG.bound=true;
+  cv.addEventListener('pointerdown',e=>{ KG.drag={x:e.clientX,y:e.clientY,r:KG.rot.slice()}; cv.setPointerCapture(e.pointerId); cv.classList.add('grab'); });
+  cv.addEventListener('pointermove',e=>{ if(!KG.drag) return;
+    const R=Math.max(60,Math.min(cv.clientWidth*0.47,cv.clientHeight*0.44)), k=90/R;   /* ~graus por pixel */
+    KG.rot[0]=KG.drag.r[0]+(e.clientX-KG.drag.x)*k;
+    KG.rot[1]=Math.max(-90,Math.min(90,KG.drag.r[1]-(e.clientY-KG.drag.y)*k)); });
+  const end=()=>{ if(!KG.drag) return; KG.drag=null; KG.idleUntil=performance.now()+3000; cv.classList.remove('grab'); };
+  cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
 function kcScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 function kcLoadGlobe(){
   if(KG.state!=='idle') return; KG.state='loading';
@@ -981,8 +993,8 @@ function kcFrame(ts){
   const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
   const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-  const R=Math.max(60,Math.min(w,h)*0.38), cx=w/2, cy=h/2;
-  const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; KG.rot[0]+=dt*0.006;
+  const R=Math.max(60,Math.min(w*0.47,h*0.44)), cx=w/2, cy=h/2;
+  const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; if(!KG.drag && ts>KG.idleUntil) KG.rot[0]+=dt*0.006;
   /* halo */
   let g=ctx.createRadialGradient(cx,cy,R*0.85,cx,cy,R*1.45); g.addColorStop(0,'rgba(30,167,255,.28)'); g.addColorStop(1,'rgba(30,167,255,0)');
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.45,0,7); ctx.fill();
@@ -1024,7 +1036,7 @@ function renderKPI(){
   document.getElementById('kcToday').textContent=brdate(TODAY);
   kcChips('kcGlobeWin',STATE.kcGeo,'kcGeo'); kcChips('kcRankWin',STATE.kcRank,'kcRank');
   kcRenderHuds(); kcRenderRank(); kcRenderLocs();
-  kcLoadGlobe(); kcStart();
+  kcLoadGlobe(); kcBindDrag(); kcStart();
 }
 
 /* ---------------- date presets ---------------- */
