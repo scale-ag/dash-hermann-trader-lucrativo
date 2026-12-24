@@ -849,25 +849,27 @@ function kcChips(id,cur,key){
   el.innerHTML=KC_WINS.map(w=>`<button class="kchip${w[0]===cur?' on':''}" data-w="${w[0]}">${w[1]}</button>`).join('');
   el.querySelectorAll('.kchip').forEach(b=>b.onclick=()=>{ STATE[key]=b.dataset.w; localStorage.setItem(key==='kcGeo'?'kc_geo':'kc_rank',b.dataset.w); renderKPI(); });
 }
+const KC_LBL={hoje:'Hoje',ontem:'Ontem','3d':'Últimos 3 dias','7d':'Últimos 7 dias',mes:'Mês'};
+/* o período escolhido nos botões do globo vira o número grande de cada quadro;
+   os demais períodos ficam pequenos embaixo */
 function kcRenderHuds(){
-  const P={}; ['hoje','ontem','3d','7d','mes'].forEach(id=>{ const t=kcTot(id,false), d=derive(t); P[id]={t,d,g:d.gasto,f:t.fat,roas:d.roas,lucro:t.fat-d.gasto}; });
-  const dm=derive(kcTot('hoje',true));
-  const h=P.hoje;
+  const ids=['hoje','ontem','3d','7d','mes'], sel=STATE.kcGeo;
+  const P={}; ids.forEach(id=>{ const t=kcTot(id,false), d=derive(t); P[id]={t,d,g:d.gasto,f:t.fat,roas:d.roas,lucro:t.fat-d.gasto}; });
+  const dm=derive(kcTot(sel,true)), h=P[sel], L=KC_LBL[sel], rest=ids.filter(i=>i!==sel);
+  const lbl=(i,roas)=>roas&&i==='7d'?'Semana (7 dias)':KC_LBL[i];
   document.getElementById('kcRoas').innerHTML=kcHud('ROAS','',
-    'Geral hoje', roasf(h.roas), kcRoasCls(h.roas), `Meta de ROAS: ${roasf(ROAS_TARGET)} · todas as vendas ÷ investimento`,
-    [['ROAS Meta hoje <small>(só tráfego)</small>',roasf(dm.roas),kcRoasCls(dm.roas)],
-     ['Ontem',roasf(P.ontem.roas),kcRoasCls(P.ontem.roas)],['Últimos 3 dias',roasf(P['3d'].roas),kcRoasCls(P['3d'].roas)],
-     ['Semana (7 dias)',roasf(P['7d'].roas),kcRoasCls(P['7d'].roas)],['Mês',roasf(P.mes.roas),kcRoasCls(P.mes.roas)]]);
+    'Geral · '+L, roasf(h.roas), kcRoasCls(h.roas), `Meta de ROAS: ${roasf(ROAS_TARGET)} · todas as vendas ÷ investimento`,
+    [[`ROAS Meta · ${L} <small>(só tráfego)</small>`,roasf(dm.roas),kcRoasCls(dm.roas)]]
+      .concat(rest.map(i=>[lbl(i,true),roasf(P[i].roas),kcRoasCls(P[i].roas)])));
   document.getElementById('kcInv').innerHTML=kcHud('Valor investido',STATE.tax?'c/ imposto':'sem imposto',
-    'Hoje', brl(h.g), '', STATE.tax?`No gerenciador (sem imposto): ${brl(h.t.sp)}`:'Valor do gerenciador',
-    [['Ontem',brl(P.ontem.g)],['Últimos 3 dias',brl(P['3d'].g)],['Últimos 7 dias',brl(P['7d'].g)],['Mês',brl(P.mes.g)]]);
+    L, brl(h.g), '', STATE.tax?`No gerenciador (sem imposto): ${brl(h.t.sp)}`:'Valor do gerenciador',
+    rest.map(i=>[lbl(i),brl(P[i].g)]));
   document.getElementById('kcFat').innerHTML=kcHud('Faturamento','todas as vendas',
-    'Hoje', brl(h.f), '', `${intf(h.t.vendas)} vendas Front · ${intf(h.t.up+h.t.down+h.t.asc)} up/down/ascensão`,
-    [['Ontem',brl(P.ontem.f)],['Últimos 3 dias',brl(P['3d'].f)],['Últimos 7 dias',brl(P['7d'].f)],['Mês',brl(P.mes.f)]]);
+    L, brl(h.f), '', `${intf(h.t.vendas)} vendas Front · ${intf(h.t.up+h.t.down+h.t.asc)} up/down/ascensão`,
+    rest.map(i=>[lbl(i),brl(P[i].f)]));
   document.getElementById('kcLucro').innerHTML=kcHud('Lucro','',
-    'Hoje', brl(h.lucro), kcPL(h.lucro), 'Faturamento − investimento',
-    [['Ontem',brl(P.ontem.lucro),kcPL(P.ontem.lucro)],['Últimos 3 dias',brl(P['3d'].lucro),kcPL(P['3d'].lucro)],
-     ['Últimos 7 dias',brl(P['7d'].lucro),kcPL(P['7d'].lucro)],['Mês',brl(P.mes.lucro),kcPL(P.mes.lucro)]]);
+    L, brl(h.lucro), kcPL(h.lucro), 'Faturamento − investimento',
+    rest.map(i=>[lbl(i),brl(P[i].lucro),kcPL(P[i].lucro)]));
 }
 
 /* ---- rankings (só tráfego Meta) ---- */
@@ -937,7 +939,7 @@ function kcLocInfo(loc){
   if(loc.startsWith('BR-')){ const c=KC_UF[loc.slice(3)]; return c?{lat:c[0],lon:c[1],name:loc.slice(3)}:null; }
   const c=KC_CC[loc]; return c?{lat:c[0],lon:c[1],name:c[2]}:null;
 }
-const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0, drag:null, idleUntil:0, bound:false};
+const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0, drag:null, idleUntil:0, bound:false, hits:[], sel:null};
 /* arrastar com mouse/dedo gira o globo em qualquer direção; o giro automático
    pausa enquanto arrasta e volta 3 s depois de soltar */
 function kcBindDrag(){
@@ -947,8 +949,15 @@ function kcBindDrag(){
     const R=Math.max(60,Math.min(cv.clientWidth*0.47,cv.clientHeight*0.44)), k=90/R;   /* ~graus por pixel */
     KG.rot[0]=KG.drag.r[0]+(e.clientX-KG.drag.x)*k;
     KG.rot[1]=Math.max(-90,Math.min(90,KG.drag.r[1]-(e.clientY-KG.drag.y)*k)); });
-  const end=()=>{ if(!KG.drag) return; KG.drag=null; KG.idleUntil=performance.now()+3000; cv.classList.remove('grab'); };
+  const end=e=>{ if(!KG.drag) return; const d=KG.drag; KG.drag=null; KG.idleUntil=performance.now()+3000; cv.classList.remove('grab');
+    if(e && e.type==='pointerup' && Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){   /* clique (não arrasto) */
+      const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      const hit=KG.hits.filter(h=>Math.hypot(h.x-x,h.y-y)<=h.r).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+      if(hit){ KG.sel=hit.loc; kcFillPop(); } else kcClosePop();
+    } };
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+  cv.addEventListener('pointermove',e=>{ if(KG.drag) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    cv.classList.toggle('over',KG.hits.some(h=>Math.hypot(h.x-x,h.y-y)<=h.r)); });
 }
 function kcScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 function kcLoadGlobe(){
@@ -978,10 +987,25 @@ function kcGeoData(){
   const m={}; kcSales(STATE.kcGeo,false).forEach(s=>{ const k=s.loc||''; m[k]=(m[k]||0)+1; });
   return m;
 }
+const KC_UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',
+  GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',
+  PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',
+  SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+/* números de um local no período do globo. O Meta não entrega gasto por estado
+   nesta planilha: o investimento do local é ESTIMADO rateando o gasto do período
+   pela participação do local nas compras Front. */
+function kcLocStats(loc){
+  const all=kcSales(STATE.kcGeo,false), mine=all.filter(s=>(s.loc||'')===loc);
+  const a=newBucket(); mine.forEach(r=>addSales(a,r));
+  const tot=totals(all,kcMeta(STATE.kcGeo)), g=tot.sp*taxf();
+  const fr=all.reduce((n,r)=>n+(r.main?1:0),0), inv=fr?g*a.vendas/fr:0;
+  return {n:mine.length, front:a.vendas, fat:a.fat, inv, lucro:a.fat-inv, roas:inv?a.fat/inv:null, share:fr?a.vendas/fr:0};
+}
 function kcRenderLocs(){
   const m=kcGeoData(), tot=Object.values(m).reduce((a,b)=>a+b,0);
-  const pts=[]; Object.entries(m).forEach(([k,n])=>{ const i=kcLocInfo(k); if(i) pts.push({...i,n,br:k.startsWith('BR-')}); });
+  const pts=[]; Object.entries(m).forEach(([k,n])=>{ const i=kcLocInfo(k); if(i) pts.push({...i,n,loc:k,br:k.startsWith('BR-')}); });
   pts.sort((a,b)=>b.n-a.n); KG.pts=pts;
+  if(KG.sel && !pts.some(p=>p.loc===KG.sel)) kcClosePop(); else if(KG.sel) kcFillPop();
   const br=pts.filter(p=>p.br).reduce((a,p)=>a+p.n,0), ex=pts.filter(p=>!p.br).reduce((a,p)=>a+p.n,0), sem=tot-br-ex;
   document.getElementById('kcLocs').innerHTML = tot ? pts.slice(0,6).map(p=>`<span><i class="dot"></i>${esc(p.name)} <b>${intf(p.n)}</b></span>`).join('')
     + `<span>Brasil <b>${intf(br)}</b> · Exterior <b>${intf(ex)}</b>${sem?` · sem local <b>${intf(sem)}</b>`:''}</span>` : '<span>Sem vendas no período</span>';
@@ -994,7 +1018,7 @@ function kcFrame(ts){
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
   const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
   const R=Math.max(60,Math.min(w*0.47,h*0.44)), cx=w/2, cy=h/2;
-  const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; if(!KG.drag && ts>KG.idleUntil) KG.rot[0]+=dt*0.006;
+  const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; if(!KG.drag && !KG.sel && ts>KG.idleUntil) KG.rot[0]+=dt*0.006;
   /* halo */
   let g=ctx.createRadialGradient(cx,cy,R*0.85,cx,cy,R*1.45); g.addColorStop(0,'rgba(30,167,255,.28)'); g.addColorStop(1,'rgba(30,167,255,0)');
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.45,0,7); ctx.fill();
@@ -1011,14 +1035,16 @@ function kcFrame(ts){
     ctx.fillStyle=cvar('--kc-dot')||'#40b4ff';
     const ds=Math.max(1.4,R/135);
     for(const p of KG.dots){ if(d3.geoDistance(p,center)>HALF) continue; const q=proj(p); ctx.fillRect(q[0]-ds/2,q[1]-ds/2,ds,ds); }
-    const mx=KG.pts.length?KG.pts[0].n:1, labels=[];
+    const mx=KG.pts.length?KG.pts[0].n:1, labels=[]; KG.hits=[]; let selQ=null;
     KG.pts.forEach((p,i)=>{
       const ll=[p.lon,p.lat]; if(d3.geoDistance(ll,center)>HALF*0.98) return; const q=proj(ll);
-      const s=2.2+5*Math.sqrt(p.n/mx), ph=((ts/1400)+i*0.17)%1;
+      const s=2.2+5*Math.sqrt(p.n/mx), ph=((ts/1400)+i*0.17)%1; KG.hits.push({x:q[0],y:q[1],r:s+7,loc:p.loc});
+      if(p.loc===KG.sel){ selQ=[q[0],q[1],s]; }
       ctx.strokeStyle=`rgba(255,209,102,${(1-ph)*.85})`; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(q[0],q[1],s+ph*s*3.2,0,7); ctx.stroke();
       ctx.shadowColor='#ffd166'; ctx.shadowBlur=12; ctx.fillStyle=i<3?'#ff9f43':'#ffd166'; ctx.beginPath(); ctx.arc(q[0],q[1],s,0,7); ctx.fill(); ctx.shadowBlur=0;
       if(i<5) labels.push([q[0]+s+6,q[1]+4,`${p.name} · ${p.n}`]);
     });
+    kcDrawLink(ctx,selQ,ts,w,h);
     /* rótulos dos 5 maiores, sem sobrepor (empurra para baixo se colidir) */
     ctx.font='600 11px system-ui,Segoe UI,sans-serif'; const used=[];
     labels.forEach(([x,y,t])=>{ let yy=y; while(used.some(u=>Math.abs(u[1]-yy)<13 && Math.abs(u[0]-x)<70)) yy+=13; used.push([x,yy]);
@@ -1029,6 +1055,45 @@ function kcFrame(ts){
   ctx.strokeStyle='rgba(30,167,255,.65)'; ctx.lineWidth=1.2; ctx.shadowColor='rgba(30,167,255,.8)'; ctx.shadowBlur=14;
   ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke(); ctx.shadowBlur=0;
   KG.raf=requestAnimationFrame(kcFrame);
+}
+/* quadro do local + linha "tecnológica" (cotovelo com brilho) ligando ao ponto */
+function kcFillPop(){
+  const el=document.getElementById('kcPop'); if(!el||!KG.sel) return;
+  const p=KG.pts.find(x=>x.loc===KG.sel); if(!p){ kcClosePop(); return; }
+  const st=kcLocStats(KG.sel), nm=KG.sel.startsWith('BR-')?(KC_UFN[KG.sel.slice(3)]||p.name):p.name;
+  el.innerHTML=`<button class="kc-pop-x" title="Fechar">✕</button>
+    <div class="hud-h"><span>${esc(nm)}</span><span class="hud-tag">${KC_LBL[STATE.kcGeo]}</span></div>
+    <div class="kc-pop-roas ${kcRoasCls(st.roas)}">${roasf(st.roas)}<small>ROAS</small></div>
+    <div class="hud-rows">
+      <div class="hud-row"><span>Investido <small>(estimado)</small></span><b>${brl(st.inv)}</b></div>
+      <div class="hud-row"><span>Faturamento</span><b>${brl(st.fat)}</b></div>
+      <div class="hud-row"><span>Lucro</span><b class="${kcPL(st.lucro)}">${brl(st.lucro)}</b></div>
+      <div class="hud-row"><span>Vendas</span><b>${intf(st.n)} <small>(${intf(st.front)} Front)</small></b></div>
+    </div>
+    <div class="kc-pop-note">Investido = gasto do período × ${pct(st.share)} das compras Front</div>`;
+  el.querySelector('.kc-pop-x').onclick=kcClosePop;
+  el.hidden=false;
+}
+function kcClosePop(){ KG.sel=null; KG.idleUntil=performance.now()+1500; const el=document.getElementById('kcPop'); if(el) el.hidden=true; }
+function kcDrawLink(ctx,q,ts,w,h){
+  const el=document.getElementById('kcPop'); if(!el||!KG.sel) return;
+  if(!q){ el.style.visibility='hidden'; return; }   /* ponto foi para trás do globo */
+  el.style.visibility='visible';
+  const cv=document.getElementById('kcGlobe'), ox=cv.offsetLeft, oy=cv.offsetTop;
+  const pw=el.offsetWidth||190, ph=el.offsetHeight||170, right=q[0]<w/2;
+  /* quadro do lado oposto ao centro, um pouco acima do ponto */
+  let px=right?q[0]+70:q[0]-70-pw, py=q[1]-ph-30;
+  px=Math.max(4,Math.min(w-pw-4,px)); py=Math.max(30,Math.min(h-ph-4,py));
+  el.style.left=(ox+px)+'px'; el.style.top=(oy+py)+'px';
+  const ex=right?px:px+pw, ey=py+ph-18, mx=q[0]+(right?22:-22), my=ey;
+  ctx.save(); ctx.strokeStyle='rgba(60,230,255,1)'; ctx.lineWidth=2; ctx.shadowColor='rgba(30,200,255,.9)'; ctx.shadowBlur=10;
+  ctx.setLineDash([6,4]); ctx.lineDashOffset=-ts/40;
+  ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(mx,my); ctx.lineTo(ex,ey); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(30,220,255,1)'; ctx.beginPath(); ctx.arc(ex,ey,3,0,7); ctx.fill();
+  ctx.strokeStyle='rgba(30,220,255,.9)'; ctx.beginPath(); ctx.arc(q[0],q[1],q[2]+6+2*Math.sin(ts/200),0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q[0]-q[2]-12,q[1]); ctx.lineTo(q[0]-q[2]-6,q[1]); ctx.moveTo(q[0]+q[2]+6,q[1]); ctx.lineTo(q[0]+q[2]+12,q[1]);
+  ctx.moveTo(q[0],q[1]-q[2]-12); ctx.lineTo(q[0],q[1]-q[2]-6); ctx.moveTo(q[0],q[1]+q[2]+6); ctx.lineTo(q[0],q[1]+q[2]+12); ctx.stroke();
+  ctx.restore();
 }
 function kcStart(){ if(!KG.raf){ KG.last=0; KG.raf=requestAnimationFrame(kcFrame); } }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && STATE.page==='kpi') kcStart(); });

@@ -73,13 +73,14 @@
         <div class="kc">
           <div class="kc-head">
             <div><div class="kc-title">Central de KPIs</div>
-              <div class="kc-sub">Períodos fixos (hoje = <span id="kcToday"></span>) · não usa o filtro de datas do topo · custos seguem o toggle de imposto</div></div>
+              <div class="kc-sub">Hoje = <span id="kcToday"></span> · o período escolhido nos botões do globo vira o número grande dos quadros · não usa o filtro de datas do topo · custos seguem o toggle de imposto · clique num ponto do globo para ver o estado</div></div>
           </div>
           <div class="kc-stage">
             <div class="hud hud-roas" id="kcRoas"></div>
             <div class="hud hud-inv" id="kcInv"></div>
             <div class="kc-globe">
               <canvas id="kcGlobe"></canvas>
+              <div class="hud kc-pop" id="kcPop" hidden></div>
               <div class="kc-globe-cap"><span id="kcGlobeTitle">Vendas por local</span><div class="chips kc-chips" id="kcGlobeWin"></div></div>
               <div class="kc-locs" id="kcLocs"></div>
             </div>

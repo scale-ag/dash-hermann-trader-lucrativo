@@ -351,7 +351,19 @@
   .hud-roas{grid-area:roas} .hud-inv{grid-area:inv} .hud-fat{grid-area:fat} .hud-lucro{grid-area:lucro}
   .kc-globe{grid-area:globe; position:relative; min-height:540px; display:flex; flex-direction:column; align-items:center; justify-content:center}
   #kcGlobe{width:100%; height:100%; min-height:470px; display:block; cursor:grab; touch-action:none}
-  #kcGlobe.grab{cursor:grabbing}
+  #kcGlobe.grab{cursor:grabbing} #kcGlobe.over{cursor:pointer}
+  .hud.kc-pop{position:absolute; z-index:3; width:205px; --cut:11px; padding:10px 12px 9px; background:rgba(4,22,42,.92); backdrop-filter:blur(3px);
+    box-shadow:inset 0 0 0 1px rgba(30,220,255,.7), inset 0 0 22px rgba(30,167,255,.18); animation:kcPopIn .25s ease-out}
+  .hud.kc-pop::after{width:30px; top:7px; right:28px}
+  .kc-pop .hud-h{font-size:10.5px; margin-bottom:2px; padding-right:40px; color:var(--kc-ink)}
+  .kc-pop-x{position:absolute; top:5px; right:6px; background:none; border:0; color:var(--kc-muted); cursor:pointer; font-size:12px; padding:2px 4px}
+  .kc-pop-x:hover{color:var(--kc-ink)}
+  .kc-pop-roas{font-size:26px; font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums}
+  .kc-pop-roas small{font-size:10px; letter-spacing:.12em; color:var(--kc-muted); margin-left:6px; font-weight:500}
+  .kc-pop .hud-rows{margin-top:6px; padding-top:6px; gap:3px}
+  .kc-pop .hud-row{font-size:11.5px}
+  .kc-pop-note{font-size:9.5px; color:var(--kc-muted); margin-top:6px; line-height:1.3}
+  @keyframes kcPopIn{from{opacity:0; transform:scale(.92)} to{opacity:1; transform:none}}
   .kc-globe-cap{position:absolute; top:0; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--kc-muted)}
   .kc-locs{position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:center; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--kc-muted)}
   .kc-locs b{color:var(--kc-ink); font-weight:600; font-variant-numeric:tabular-nums}
@@ -375,7 +387,7 @@
   .hud-h{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--kc-muted); margin-bottom:6px; padding-right:52px}
   .hud-tag{font-size:9.5px; letter-spacing:.12em; padding:1px 7px; border:1px solid var(--kc-line-soft); border-radius:999px; color:var(--kc-line)}
   .hud-hero{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
-  .hud-hv{font-size:clamp(30px,3.1vw,44px); font-weight:700; letter-spacing:-.02em; line-height:1.1; font-variant-numeric:tabular-nums; text-shadow:0 0 18px var(--kc-glow); white-space:nowrap}
+  .hud-hv{font-size:clamp(24px,2.35vw,40px); font-weight:700; letter-spacing:-.02em; line-height:1.1; font-variant-numeric:tabular-nums; text-shadow:0 0 18px var(--kc-glow); white-space:nowrap}
   .hud-hl{font-size:11px; color:var(--kc-muted); letter-spacing:.08em; text-transform:uppercase}
   .hud-sub{font-size:11.5px; color:var(--kc-muted); margin-top:2px}
   .hud-rows{margin-top:12px; border-top:1px dashed var(--kc-line-soft); padding-top:8px; display:grid; gap:5px}
