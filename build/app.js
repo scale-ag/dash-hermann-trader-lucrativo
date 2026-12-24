@@ -939,23 +939,39 @@ function kcLocInfo(loc){
   if(loc.startsWith('BR-')){ const c=KC_UF[loc.slice(3)]; return c?{lat:c[0],lon:c[1],name:loc.slice(3)}:null; }
   const c=KC_CC[loc]; return c?{lat:c[0],lon:c[1],name:c[2]}:null;
 }
-const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0, drag:null, idleUntil:0, bound:false, hits:[], sel:null};
+const KG={state:'idle', dots:null, rot:[54,12], raf:0, pts:[], last:0, drag:null, idleUntil:0, bound:false, hits:[], sel:null, zoom:1, ptrs:new Map(), pinch:null};
+const kcR=(w,h)=>Math.max(60,Math.min(w*0.47,h*0.44))*KG.zoom;
+const kcSetZoom=z=>{ KG.zoom=Math.max(0.6,Math.min(5,z)); };
 /* arrastar com mouse/dedo gira o globo em qualquer direção; o giro automático
    pausa enquanto arrasta e volta 3 s depois de soltar */
 function kcBindDrag(){
   const cv=document.getElementById('kcGlobe'); if(!cv||KG.bound) return; KG.bound=true;
-  cv.addEventListener('pointerdown',e=>{ KG.drag={x:e.clientX,y:e.clientY,r:KG.rot.slice()}; cv.setPointerCapture(e.pointerId); cv.classList.add('grab'); });
-  cv.addEventListener('pointermove',e=>{ if(!KG.drag) return;
-    const R=Math.max(60,Math.min(cv.clientWidth*0.47,cv.clientHeight*0.44)), k=90/R;   /* ~graus por pixel */
+  cv.addEventListener('pointerdown',e=>{ KG.ptrs.set(e.pointerId,[e.clientX,e.clientY]); try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    if(KG.ptrs.size===2){   /* 2 dedos (iPad): pinça = zoom; cancela o arrasto */
+      const [a,b]=[...KG.ptrs.values()]; KG.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:KG.zoom}; KG.drag=null; return; }
+    if(KG.ptrs.size>2) return;
+    KG.drag={x:e.clientX,y:e.clientY,r:KG.rot.slice()}; cv.classList.add('grab'); });
+  cv.addEventListener('pointermove',e=>{
+    if(KG.ptrs.has(e.pointerId)) KG.ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+    if(KG.pinch && KG.ptrs.size>=2){ const [a,b]=[...KG.ptrs.values()]; kcSetZoom(KG.pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/KG.pinch.d); return; }
+    if(!KG.drag) return;
+    const R=kcR(cv.clientWidth,cv.clientHeight), k=90/R;   /* ~graus por pixel */
     KG.rot[0]=KG.drag.r[0]+(e.clientX-KG.drag.x)*k;
     KG.rot[1]=Math.max(-90,Math.min(90,KG.drag.r[1]-(e.clientY-KG.drag.y)*k)); });
-  const end=e=>{ if(!KG.drag) return; const d=KG.drag; KG.drag=null; KG.idleUntil=performance.now()+3000; cv.classList.remove('grab');
+  const end=e=>{ if(e) KG.ptrs.delete(e.pointerId);
+    if(KG.pinch){ if(KG.ptrs.size<2){ KG.pinch=null; KG.idleUntil=performance.now()+3000; } return; }
+    if(!KG.drag) return; const d=KG.drag; KG.drag=null; KG.idleUntil=performance.now()+3000; cv.classList.remove('grab');
     if(e && e.type==='pointerup' && Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){   /* clique (não arrasto) */
       const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
       const hit=KG.hits.filter(h=>Math.hypot(h.x-x,h.y-y)<=h.r).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
       if(hit){ KG.sel=hit.loc; kcFillPop(); } else kcClosePop();
     } };
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+  /* Mac: Cmd + rolar = zoom (pinça no trackpad chega como Ctrl + rolar). Rolar sem
+     Cmd/Ctrl continua rolando a página normalmente. */
+  cv.addEventListener('wheel',e=>{ if(!(e.metaKey||e.ctrlKey)) return; e.preventDefault();
+    kcSetZoom(KG.zoom*Math.exp(-e.deltaY*(e.ctrlKey&&!e.metaKey?0.01:0.0025))); KG.idleUntil=performance.now()+3000; },{passive:false});
+  cv.addEventListener('dblclick',()=>{ KG.zoom=1; });   /* duplo clique volta ao tamanho normal */
   cv.addEventListener('pointermove',e=>{ if(KG.drag) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
     cv.classList.toggle('over',KG.hits.some(h=>Math.hypot(h.x-x,h.y-y)<=h.r)); });
 }
@@ -1017,7 +1033,7 @@ function kcFrame(ts){
   const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
   const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-  const R=Math.max(60,Math.min(w*0.47,h*0.44)), cx=w/2, cy=h/2;
+  const R=kcR(w,h), cx=w/2, cy=h/2;
   const dt=KG.last?Math.min(64,ts-KG.last):16; KG.last=ts; if(!KG.drag && !KG.sel && ts>KG.idleUntil) KG.rot[0]+=dt*0.006;
   /* halo */
   let g=ctx.createRadialGradient(cx,cy,R*0.85,cx,cy,R*1.45); g.addColorStop(0,'rgba(30,167,255,.28)'); g.addColorStop(1,'rgba(30,167,255,0)');
