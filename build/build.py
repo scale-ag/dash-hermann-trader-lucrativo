@@ -103,6 +103,9 @@ if AD_UTM_COLUMN not in _AD_UTM_VALIDAS:
 EXPORT_URL = "https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid={gid}"
 GVIZ_URL = "https://docs.google.com/spreadsheets/d/{sid}/gviz/tq?tqx=out:csv&headers=1&gid={gid}"
 META_SOURCES = list(getattr(cfg, "META_SOURCES", None) or [])
+META_MANUAL_ROWS = list(getattr(cfg, "META_MANUAL_ROWS", None) or [])
+# Vendas com UTM do Meta nos últimos N dias que não acham gasto na planilha viram alerta.
+ALERT_DAYS = int(getattr(cfg, "ALERT_DAYS", 21) or 21)
 META_CSV_URL = EXPORT_URL.format(sid=SPREADSHEET_ID, gid=GID_META)
 SALES_CSV_URL = EXPORT_URL.format(sid=SPREADSHEET_ID_SALES, gid=GID_SALES)
 BRT = timezone(timedelta(hours=-3))   # horário de Brasília (exibição)
@@ -357,6 +360,43 @@ def cell(row, i):
     return (row[i] or "").strip()
 
 
+
+SIGLA_KEY = norm(getattr(cfg, "SIGLA", "") or "dtl")  # prefixo (normalizado) do UTM Campaign do funil
+
+
+def build_alertas(rows, manual_used, now_brt):
+    """Vendas recentes com UTM do funil que não acham gasto na planilha do Meta,
+    agrupadas por campanha+anúncio, e o gasto lançado à mão que está em uso.
+    Também vira aviso no log do GitHub Actions (::warning::)."""
+    lim = (now_brt - timedelta(days=ALERT_DAYS)).strftime("%Y-%m-%d")
+    grp = {}
+    for r in rows:
+        if not r.get("miss") or not r["d"] or r["d"] < lim:
+            continue
+        k = (r["miss"], r["camp"], r["ad"])
+        g = grp.setdefault(k, {"tipo": r["miss"], "camp": r["camp"], "ad": r["ad"],
+                               "vendas": 0, "de": r["d"], "ate": r["d"]})
+        g["vendas"] += 1
+        g["de"], g["ate"] = min(g["de"], r["d"]), max(g["ate"], r["d"])
+    out = sorted(grp.values(), key=lambda g: (-g["vendas"], g["camp"]))
+    man = {}
+    for mr in manual_used:
+        k = (mr.get("campanha"), mr.get("anuncio"))
+        m = man.setdefault(k, {"tipo": "manual", "camp": k[0], "ad": k[1], "gasto": 0.0,
+                               "de": mr.get("dia"), "ate": mr.get("dia")})
+        m["gasto"] = round(m["gasto"] + to_float(mr.get("gasto")), 2)
+        m["de"], m["ate"] = min(m["de"], mr.get("dia")), max(m["ate"], mr.get("dia"))
+    out += list(man.values())
+    for a in out:
+        if a["tipo"] == "manual":
+            msg = f"Gasto MANUAL em uso: {a['ad']} | {a['camp'][:90]} | R$ {a['gasto']:.2f} ({a['de']} a {a['ate']})"
+        else:
+            o = "anuncio sem linha" if a["tipo"] == "anuncio" else "campanha sem linha"
+            msg = (f"Planilha do Meta: {o} | {a['camp'][:90]} | {a['ad'][:60]} | "
+                   f"{a['vendas']} venda(s) {a['de']} a {a['ate']} sem gasto")
+        print(f"::warning title=Dados do Meta::{msg}", file=sys.stderr)
+    return out
+
 # --------------------------------------------------------------------------- #
 # Processamento -> registros brutos
 # --------------------------------------------------------------------------- #
@@ -383,6 +423,25 @@ def process(meta_rows, sales_rows):
         {"day": 0, "campaign": 1, "adset": 2, "ad": 3, "spent": 4, "impr": 5,
          "clicks": 6, "pv": 7, "ck": 8},
     )
+
+    # Gasto lançado à mão (META_MANUAL_ROWS): só entra se a planilha não tiver
+    # NENHUMA linha do par campanha+anúncio (planilha corrigida = manual ignorado).
+    manual_used = []
+    if META_MANUAL_ROWS and mheader:
+        have = {(mkey(cell(r, midx["campaign"])), mkey(cell(r, midx["ad"]))) for r in meta_rows[1:]}
+        meta_rows = list(meta_rows)
+        for mr in META_MANUAL_ROWS:
+            k = (mkey(mr.get("campanha")), mkey(mr.get("anuncio")))
+            if k in have:
+                continue
+            r = [""] * len(mheader)
+            for f, v in (("day", mr.get("dia")), ("campaign", mr.get("campanha")),
+                         ("adset", mr.get("conjunto")), ("ad", mr.get("anuncio")),
+                         ("spent", str(mr.get("gasto", 0)))):
+                if midx.get(f) is not None and midx[f] < len(r):
+                    r[midx[f]] = v or ""
+            meta_rows.append(r)
+            manual_used.append(mr)
 
     meta = []
     # (campanha, anúncio) normalizados -> (campanha, conjunto) reais do Meta.
@@ -472,6 +531,7 @@ def process(meta_rows, sales_rows):
         # entre campanhas; casar só pelo anúncio atribui a venda à campanha errada).
         ck, ak = mkey(sale_camp), mkey(ad)
         meta_hit = ad_map.get((ck, ak))
+        miss = None
         if meta_hit is None and len(ck) >= MIN_TRUNC_CAMP:
             cands = {v for (mc, ma), v in ad_map.items() if ma == ak and mc.startswith(ck)}
             if len({c for c, _ in cands}) == 1:
@@ -496,6 +556,7 @@ def process(meta_rows, sales_rows):
                     um = re.sub(r"\s+", " ", (cell(row, sidx["utm_medium"]) or "").replace("+", " ")).strip()
                     adset = sets[0] if len(sets) == 1 else (um or "(sem conjunto)")
                     meta_hit = (camp_names[mc], adset)
+                    miss = "anuncio"
         if meta_hit is not None:
             camp, adset = meta_hit
         else:
@@ -507,6 +568,10 @@ def process(meta_rows, sales_rows):
             "email": norm(cell(row, sidx["email"])),
             "camp": camp, "adset": adset, "ad": ad,
             "meta": 1 if meta_hit is not None else 0,
+            # Alerta: venda com UTM de campanha do funil que não acha gasto na
+            # planilha do Meta (anúncio ausente / campanha ausente).
+            "miss": miss or (None if meta_hit is not None or not ck.startswith(SIGLA_KEY)
+                             else "campanha"),
         })
 
     # Vínculo por e-mail: cada comprador -> compras FRONT dele (com a atribuição).
@@ -568,6 +633,7 @@ def process(meta_rows, sales_rows):
 
     dates = sorted({d for d in ([m["d"] for m in meta if m["d"]] + [s["d"] for s in sales if s["d"]])})
     now_brt = datetime.now(BRT)
+    alertas = build_alertas(rows, manual_used, now_brt)
     return {
         "build": {
             "generated_at_brt": now_brt.strftime("%d/%m/%Y %H:%M"),
@@ -591,6 +657,8 @@ def process(meta_rows, sales_rows):
         "meta": meta,
         "sales": sales,
         "ad_links": ad_links,
+        # Dados faltando na planilha do Meta (vendas sem gasto) + gasto manual ativo.
+        "alertas": alertas,
         # Briefings do Gestor por período (gerados por IA 1x/dia via Routine e
         # salvos em build/relatorios.json). Preenchido em process()/main via
         # load_briefings(); fica {} se o arquivo não existir.

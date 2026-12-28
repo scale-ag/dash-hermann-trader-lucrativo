@@ -1317,3 +1317,38 @@ setTimeout(updCheck, 15*1000);
 /* e ao voltar para a aba, que é quando a pessoa vai de fato olhar os números */
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) updCheck(); });
 
+
+
+/* ── Alerta de dados do Meta ────────────────────────────────────────────────
+   O build lista (DATA.alertas) as vendas recentes com UTM do funil que NÃO acham
+   gasto na planilha do Meta (anúncio ou campanha fora da consulta) e o gasto
+   lançado à mão (META_MANUAL_ROWS). Sem isso, a falta de linha na planilha
+   passava despercebida e inflava o ROAS da campanha. */
+(function dataAlert(){
+  const al = DATA.alertas || [], btn = document.getElementById('dataAlert'), pop = document.getElementById('dataAlertPop');
+  if(!btn || !pop || !al.length) return;
+  const miss = al.filter(a=>a.tipo!=='manual'), man = al.filter(a=>a.tipo==='manual');
+  const dm = d=>{ const p=String(d||'').split('-'); return p.length===3? p[2]+'/'+p[1] : (d||''); };
+  const per = a=> a.de===a.ate? dm(a.de) : dm(a.de)+' a '+dm(a.ate);
+  const short = c=>{ const m=String(c||'').match(/\|\s*(CP0*\d+)\s*\|/); return m? m[1] : String(c||''); };
+  const nv = miss.reduce((t,a)=>t+a.vendas,0);
+  btn.textContent = miss.length ? '⚠ '+nv+' venda'+(nv>1?'s':'')+' sem gasto no Meta' : '⚠ Gasto manual em uso';
+  if(!miss.length) btn.classList.add('info');
+  let h = '';
+  if(miss.length){
+    h += '<h4>Vendas com UTM do funil sem gasto na planilha do Meta</h4><ul>';
+    miss.forEach(a=>{ h += '<li><b>'+esc(short(a.camp))+'</b> · '+esc(a.ad)+' — '+a.vendas+' venda'+(a.vendas>1?'s':'')+' ('+per(a)+')<br><span class="dim">'
+      +(a.tipo==='anuncio'?'A campanha está na planilha, mas este anúncio não tem nenhuma linha de gasto.':'Esta campanha não tem nenhuma linha na planilha do Meta.')
+      +(short(a.camp)!==a.camp?' '+esc(a.camp):'')+'</span></li>'; });
+    h += '</ul><p class="dim">O ROAS dessas campanhas fica acima do real até a consulta da planilha trazer as linhas. Corrija na consulta da aba do Meta.</p>';
+  }
+  if(man.length){
+    h += '<h4>Gasto lançado à mão (não veio da planilha)</h4><ul>';
+    man.forEach(a=>{ h += '<li><b>'+esc(short(a.camp))+'</b> · '+esc(a.ad)+' — '+brl(a.gasto)+' sem imposto ('+per(a)+')</li>'; });
+    h += '</ul><p class="dim">Some sozinho quando a planilha trouxer esse anúncio (META_MANUAL_ROWS em build/config.py).</p>';
+  }
+  pop.innerHTML = h;
+  btn.hidden = false;
+  btn.addEventListener('click', e=>{ e.stopPropagation(); pop.hidden = !pop.hidden; });
+  document.addEventListener('click', e=>{ if(!pop.hidden && !pop.contains(e.target) && e.target!==btn) pop.hidden = true; });
+})();

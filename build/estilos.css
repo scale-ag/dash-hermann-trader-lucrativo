@@ -421,3 +421,17 @@
   .kc-tbl a{color:var(--kc-line)}
   .kc-tbl .empty{padding:16px; color:var(--kc-muted); text-align:center}
   .kc-note{font-size:11px; color:var(--kc-muted); margin:10px 0 0}
+
+/* Alerta de dados (ver "Alerta de dados do Meta" em app.js): vendas com UTM do
+   funil sem gasto na planilha do Meta e gasto lançado à mão. */
+.data-alert-wrap{position:relative}
+.data-alert{border-color:var(--bad)!important; color:var(--bad)!important; font-weight:600; white-space:nowrap}
+.data-alert.info{border-color:var(--yellow)!important; color:var(--yellow)!important}
+.data-alert-pop{position:absolute; right:0; top:calc(100% + 8px); z-index:9998; width:min(560px,86vw);
+  max-height:60vh; overflow:auto; background:var(--surface); color:var(--ink);
+  border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:12px; line-height:1.45;
+  box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.data-alert-pop h4{margin:0 0 6px; font-size:12.5px}
+.data-alert-pop ul{margin:0 0 10px; padding-left:16px}
+.data-alert-pop li{margin:0 0 6px}
+.data-alert-pop .dim{color:var(--muted)}

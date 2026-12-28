@@ -123,8 +123,16 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
   caracteres, `MIN_TRUNC_AD`) e usa o Ad Name completo do Meta (desde 28/12/2026).
 - **Anúncio/conjunto ausente da planilha do Meta** (ex. AD_061 da CP13, conjunto
   `... | AD061 - CP13`, 19–23/12/2026): se a campanha existe no Meta e o anúncio não, a venda
-  conta na campanha real com gasto 0 nesse anúncio. O gasto só entra corrigindo a consulta
-  da planilha (não dá para estimar no código).
+  conta na campanha real. O gasto entra corrigindo a consulta da planilha ou, enquanto isso,
+  por **`META_MANUAL_ROWS`** em `build/config.py` (gasto diário sem imposto, lançado à mão; só
+  vale enquanto a planilha não tiver NENHUMA linha do par campanha+anúncio, então nunca conta 2×).
+  Em uso: AD_061 da CP13 = R$ 6.889,31 (total do Gerenciador, informado em 28/12/2026, dividido
+  por igual entre 19 e 23/12 — trocar pelos valores diários reais se vierem).
+- **Alarme de dados do Meta** (desde 28/12/2026): o build lista em `alertas` as vendas dos
+  últimos `ALERT_DAYS` (21) dias com UTM do funil (`DTL…`) que não acham gasto na planilha
+  (anúncio ou campanha ausente) e o gasto manual em uso. Aparece como botão vermelho na topbar
+  ("⚠ N vendas sem gasto no Meta") e como `::warning` no log do Actions. Botão vermelho =
+  corrigir a consulta da planilha.
 - A aba do Meta depende do intervalo de datas da consulta que a alimenta: em 14/12/2026
   ela passou a trazer só desde 11/12 (antes, desde 24/11) — gasto fora desse intervalo
   some da dashboard. Ajustar na consulta da planilha, não no código.

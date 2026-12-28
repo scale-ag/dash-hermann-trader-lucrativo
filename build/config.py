@@ -41,6 +41,25 @@ META_SOURCES = [
     {"gid": "1051924679", "ate":   "2026-11-25"},   # QUERIES DTL RETROATIVO (antes de 26/11/2026)
 ]
 
+# Opcional: gasto lançado À MÃO para anúncios que a consulta da planilha do Meta
+# deixou de fora. Uma linha por dia (gasto SEM imposto, como no Gerenciador).
+# Só vale enquanto a planilha não trouxer NENHUMA linha daquele par
+# campanha+anúncio — quando a consulta for corrigida, a planilha volta a mandar
+# sozinha (não conta 2x). A dash avisa que há gasto manual (alerta na topbar).
+_CP13 = "DTL | E4-VEN | P2-FRIO | VND | CBO | 2026-12-19 | CP13 | CA01 | BID CAP | 1-1-4 | AD030 /AD055 /AD060 /AD061 |  PRE ESCALA"
+_CP13_AD061_SET = "AUTO | ALL | | BR | Aberto ADV | AD061 - CP13"
+META_MANUAL_ROWS = [
+    # AD_061 da CP13: R$ 6.889,31 acumulado no Gerenciador (19/12 a 28/12/2026),
+    # informado pelo cliente em 28/12/2026 SEM divisão por dia. Dividido por igual
+    # entre 19 e 23/12 (dias com venda desse anúncio). Troque pelos valores diários
+    # reais quando tiver, ou apague quando a planilha trouxer o anúncio.
+    {"dia": "2026-12-19", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.86},
+    {"dia": "2026-12-20", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.86},
+    {"dia": "2026-12-21", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.86},
+    {"dia": "2026-12-22", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.86},
+    {"dia": "2026-12-23", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.87},
+]
+
 # ==========================================================================
 # 2) REGRAS DE NEGÓCIO
 # ==========================================================================
