@@ -238,6 +238,11 @@ def mkey(s: str | None) -> str:
 # par exato não existe, aceita campanha do Meta que COMEÇA com o UTM recebido
 # (mínimo de caracteres abaixo) + anúncio exato — só quando há UMA campanha possível.
 MIN_TRUNC_CAMP = 20
+# O UTM Content (Ad Name) também chega CORTADO quando o nome do anúncio é longo
+# (ex. 'AD_103_..._55e-parei-o-video-nessa-part'). Último recurso: campanha
+# (exata ou cortada) + anúncio do Meta que COMEÇA com o UTM recebido, só quando
+# há UM par campanha+anúncio possível; a venda passa a usar o Ad Name completo.
+MIN_TRUNC_AD = 20
 
 
 def is_test_row(rowtext: str) -> bool:
@@ -386,6 +391,7 @@ def process(meta_rows, sales_rows):
     # venda à campanha errada. Guardar os nomes
     # do Meta também alinha a venda à mesma linha do gasto nas tabelas.
     ad_map = {}
+    ad_full = {}  # (camp, anúncio) normalizados -> Ad Name como está no Meta
     # Anúncio (nome, ex. "AD01") -> 1 permalink do Instagram. "Qualquer um
     # correlato" ao anúncio serve (o mesmo criativo pode rodar em várias
     # campanhas); guardamos o primeiro link não-vazio encontrado.
@@ -401,6 +407,7 @@ def process(meta_rows, sales_rows):
         key = (mkey(camp), mkey(ad))
         if key not in ad_map:
             ad_map[key] = (camp, adset)
+            ad_full[key] = ad
         link = cell(row, midx["link"])
         if link and ad not in ad_links:
             ad_links[ad] = link
@@ -464,6 +471,13 @@ def process(meta_rows, sales_rows):
             cands = {v for (mc, ma), v in ad_map.items() if ma == ak and mc.startswith(ck)}
             if len({c for c, _ in cands}) == 1:
                 meta_hit = sorted(cands)[0]
+        if meta_hit is None and len(ak) >= MIN_TRUNC_AD:
+            keys = {(mc, ma) for (mc, ma) in ad_map
+                    if ma.startswith(ak)
+                    and (mc == ck or (len(ck) >= MIN_TRUNC_CAMP and mc.startswith(ck)))}
+            if len(keys) == 1:
+                k1 = keys.pop()
+                meta_hit, ad = ad_map[k1], ad_full[k1]
         if meta_hit is not None:
             camp, adset = meta_hit
         else:
