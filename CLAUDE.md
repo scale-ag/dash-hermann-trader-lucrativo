@@ -118,6 +118,13 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
   caracteres) e às vezes com `+` no lugar de espaço (`DTL+ | +E4-VEN+`): o build trata
   `+` como espaço e, sem par exato, aceita a **única** campanha do Meta que começa com o
   UTM recebido (mín. 20 caracteres) + anúncio exato (`mkey`/`MIN_TRUNC_CAMP` em `build.py`).
+- **UTM Content também chega cortado** em nomes de anúncio longos (ex. AD_103/AD_106 da CP24):
+  sem par exato, o build aceita o **único** anúncio da campanha que começa com o UTM (mín. 20
+  caracteres, `MIN_TRUNC_AD`) e usa o Ad Name completo do Meta (desde 28/12/2026).
+- **Anúncio/conjunto ausente da planilha do Meta** (ex. AD_061 da CP13, conjunto
+  `... | AD061 - CP13`, 19–23/12/2026): se a campanha existe no Meta e o anúncio não, a venda
+  conta na campanha real com gasto 0 nesse anúncio. O gasto só entra corrigindo a consulta
+  da planilha (não dá para estimar no código).
 - A aba do Meta depende do intervalo de datas da consulta que a alimenta: em 14/12/2026
   ela passou a trazer só desde 11/12 (antes, desde 24/11) — gasto fora desse intervalo
   some da dashboard. Ajustar na consulta da planilha, não no código.

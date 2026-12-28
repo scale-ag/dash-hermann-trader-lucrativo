@@ -392,6 +392,7 @@ def process(meta_rows, sales_rows):
     # do Meta também alinha a venda à mesma linha do gasto nas tabelas.
     ad_map = {}
     ad_full = {}  # (camp, anúncio) normalizados -> Ad Name como está no Meta
+    camp_ads, camp_names, camp_sets = {}, {}, {}  # campanha normalizada -> anúncios / nome / conjuntos
     # Anúncio (nome, ex. "AD01") -> 1 permalink do Instagram. "Qualquer um
     # correlato" ao anúncio serve (o mesmo criativo pode rodar em várias
     # campanhas); guardamos o primeiro link não-vazio encontrado.
@@ -408,6 +409,10 @@ def process(meta_rows, sales_rows):
         if key not in ad_map:
             ad_map[key] = (camp, adset)
             ad_full[key] = ad
+        camp_ads.setdefault(key[0], set()).add(key[1])
+        camp_names.setdefault(key[0], camp)
+        if adset not in camp_sets.setdefault(key[0], []):
+            camp_sets[key[0]].append(adset)
         link = cell(row, midx["link"])
         if link and ad not in ad_links:
             ad_links[ad] = link
@@ -478,6 +483,19 @@ def process(meta_rows, sales_rows):
             if len(keys) == 1:
                 k1 = keys.pop()
                 meta_hit, ad = ad_map[k1], ad_full[k1]
+        # Campanha existe no Meta mas o anúncio NÃO aparece na planilha do Meta
+        # (a consulta deixou o anúncio de fora — ex. AD_061 na CP13): a venda conta
+        # na campanha real (gasto 0 nesse anúncio até a planilha trazer a linha).
+        if meta_hit is None and ak and ad != "(sem anúncio)":
+            cks = {mc for mc in camp_ads
+                   if mc == ck or (len(ck) >= MIN_TRUNC_CAMP and mc.startswith(ck))}
+            if len(cks) == 1:
+                mc = cks.pop()
+                if not any(ma.startswith(ak) or ak.startswith(ma) for ma in camp_ads[mc]):
+                    sets = camp_sets[mc]
+                    um = re.sub(r"\s+", " ", (cell(row, sidx["utm_medium"]) or "").replace("+", " ")).strip()
+                    adset = sets[0] if len(sets) == 1 else (um or "(sem conjunto)")
+                    meta_hit = (camp_names[mc], adset)
         if meta_hit is not None:
             camp, adset = meta_hit
         else:
