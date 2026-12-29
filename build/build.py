@@ -104,6 +104,7 @@ EXPORT_URL = "https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid
 GVIZ_URL = "https://docs.google.com/spreadsheets/d/{sid}/gviz/tq?tqx=out:csv&headers=1&gid={gid}"
 META_SOURCES = list(getattr(cfg, "META_SOURCES", None) or [])
 META_MANUAL_ROWS = list(getattr(cfg, "META_MANUAL_ROWS", None) or [])
+META_DAY_OVERRIDE = dict(getattr(cfg, "META_DAY_OVERRIDE", None) or {})
 # Vendas com UTM do Meta nos últimos N dias que não acham gasto na planilha viram alerta.
 ALERT_DAYS = int(getattr(cfg, "ALERT_DAYS", 21) or 21)
 META_CSV_URL = EXPORT_URL.format(sid=SPREADSHEET_ID, gid=GID_META)
@@ -397,6 +398,57 @@ def build_alertas(rows, manual_used, now_brt):
         print(f"::warning title=Dados do Meta::{msg}", file=sys.stderr)
     return out
 
+
+def _cp_re(cp):
+    m = re.search(r"(\d+)", cp or "")
+    return re.compile(r"\|\s*CP0*%s\s*\|" % (m.group(1) if m else "x"), re.I)
+
+
+def _ad_num(name):
+    m = re.search(r"AD_?0*(\d+)", name or "", re.I)
+    return m.group(1) if m else None
+
+
+def apply_day_override(meta_rows, midx):
+    """META_DAY_OVERRIDE: troca o gasto do dia pelo informado à mão (ver config).
+    Devolve a lista de dias aplicados, para o alerta."""
+    used_days = []
+    if not META_DAY_OVERRIDE or len(meta_rows) < 2:
+        return used_days
+    width = len(meta_rows[0])
+    for day, items in META_DAY_OVERRIDE.items():
+        drows = [r for r in meta_rows[1:] if parse_date(cell(r, midx["day"])) == day]
+        sheet_tot = sum(to_float(cell(r, midx["spent"])) for r in drows)
+        man_tot = round(sum(g for _, _, g in items), 2)
+        if sheet_tot >= man_tot - 0.5:
+            continue  # planilha já alcançou: ela manda
+        taken = set()
+        for cp, ad, g in items:
+            rx, num = _cp_re(cp), _ad_num(ad)
+            hit = next((r for r in drows if id(r) not in taken and rx.search(cell(r, midx["campaign"]) or "")
+                        and _ad_num(cell(r, midx["ad"])) == num), None)
+            if hit is None:
+                # anúncio sem linha hoje: usa o nome real da campanha/anúncio de outro dia
+                ref = next((r for r in reversed(meta_rows[1:]) if rx.search(cell(r, midx["campaign"]) or "")
+                            and _ad_num(cell(r, midx["ad"])) == num), None)
+                camp_ref = ref or next((r for r in reversed(meta_rows[1:]) if rx.search(cell(r, midx["campaign"]) or "")), None)
+                hit = [""] * width
+                hit[midx["day"]] = day
+                hit[midx["campaign"]] = cell(camp_ref, midx["campaign"]) if camp_ref else cp
+                hit[midx["adset"]] = cell(ref or camp_ref, midx["adset"]) if (ref or camp_ref) else "(sem conjunto)"
+                hit[midx["ad"]] = cell(ref, midx["ad"]) if ref else ad
+                meta_rows.append(hit)
+            hit[midx["spent"]] = f"{g:.2f}"
+            taken.add(id(hit))
+        for r in drows:
+            if id(r) not in taken:
+                r[midx["spent"]] = "0"
+        used_days.append({"tipo": "manual_dia", "camp": "", "ad": "", "de": day, "ate": day,
+                          "gasto": man_tot, "planilha": round(sheet_tot, 2)})
+        print(f"::warning title=Dados do Meta::Gasto de {day} lançado à mão: R$ {man_tot:.2f} "
+              f"(planilha tinha R$ {sheet_tot:.2f})", file=sys.stderr)
+    return used_days
+
 # --------------------------------------------------------------------------- #
 # Processamento -> registros brutos
 # --------------------------------------------------------------------------- #
@@ -426,6 +478,8 @@ def process(meta_rows, sales_rows):
 
     # Gasto lançado à mão (META_MANUAL_ROWS): só entra se a planilha não tiver
     # NENHUMA linha do par campanha+anúncio (planilha corrigida = manual ignorado).
+    meta_rows = [list(r) for r in meta_rows]
+    day_override = apply_day_override(meta_rows, midx)
     manual_used = []
     if META_MANUAL_ROWS and mheader:
         have = {(mkey(cell(r, midx["campaign"])), mkey(cell(r, midx["ad"]))) for r in meta_rows[1:]}
@@ -633,7 +687,7 @@ def process(meta_rows, sales_rows):
 
     dates = sorted({d for d in ([m["d"] for m in meta if m["d"]] + [s["d"] for s in sales if s["d"]])})
     now_brt = datetime.now(BRT)
-    alertas = build_alertas(rows, manual_used, now_brt)
+    alertas = build_alertas(rows, manual_used, now_brt) + day_override
     return {
         "build": {
             "generated_at_brt": now_brt.strftime("%d/%m/%Y %H:%M"),

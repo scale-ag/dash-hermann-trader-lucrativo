@@ -1327,12 +1327,12 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) updChec
 (function dataAlert(){
   const al = DATA.alertas || [], btn = document.getElementById('dataAlert'), pop = document.getElementById('dataAlertPop');
   if(!btn || !pop || !al.length) return;
-  const miss = al.filter(a=>a.tipo!=='manual'), man = al.filter(a=>a.tipo==='manual');
+  const miss = al.filter(a=>a.tipo==='anuncio'||a.tipo==='campanha'), man = al.filter(a=>a.tipo==='manual'), mday = al.filter(a=>a.tipo==='manual_dia');
   const dm = d=>{ const p=String(d||'').split('-'); return p.length===3? p[2]+'/'+p[1] : (d||''); };
   const per = a=> a.de===a.ate? dm(a.de) : dm(a.de)+' a '+dm(a.ate);
   const short = c=>{ const m=String(c||'').match(/\|\s*(CP0*\d+)\s*\|/); return m? m[1] : String(c||''); };
   const nv = miss.reduce((t,a)=>t+a.vendas,0);
-  btn.textContent = miss.length ? '⚠ '+nv+' venda'+(nv>1?'s':'')+' sem gasto no Meta' : '⚠ Gasto manual em uso';
+  btn.textContent = miss.length ? '⚠ '+nv+' venda'+(nv>1?'s':'')+' sem gasto no Meta' : (mday.length ? '⚠ Gasto de '+mday.map(a=>dm(a.de)).join(', ')+' lançado à mão' : '⚠ Gasto manual em uso');
   if(!miss.length) btn.classList.add('info');
   let h = '';
   if(miss.length){
@@ -1341,6 +1341,11 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) updChec
       +(a.tipo==='anuncio'?'A campanha está na planilha, mas este anúncio não tem nenhuma linha de gasto.':'Esta campanha não tem nenhuma linha na planilha do Meta.')
       +(short(a.camp)!==a.camp?' '+esc(a.camp):'')+'</span></li>'; });
     h += '</ul><p class="dim">O ROAS dessas campanhas fica acima do real até a consulta da planilha trazer as linhas. Corrija na consulta da aba do Meta.</p>';
+  }
+  if(mday.length){
+    h += '<h4>Gasto do dia lançado à mão (planilha do Meta travada)</h4><ul>';
+    mday.forEach(a=>{ h += '<li><b>'+dm(a.de)+'</b> — '+brl(a.gasto)+' sem imposto, informado pelo Gerenciador (a planilha tinha '+brl(a.planilha)+')</li>'; });
+    h += '</ul><p class="dim">Vale só para esse dia e sai sozinho quando a planilha alcançar o valor (META_DAY_OVERRIDE em build/config.py).</p>';
   }
   if(man.length){
     h += '<h4>Gasto lançado à mão (não veio da planilha)</h4><ul>';

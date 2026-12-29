@@ -60,6 +60,33 @@ META_MANUAL_ROWS = [
     {"dia": "2026-12-23", "campanha": _CP13, "conjunto": _CP13_AD061_SET, "anuncio": "AD_061_trader_Lucrativo", "gasto": 1377.87},
 ]
 
+# Opcional: gasto de UM DIA inteiro informado à mão (consulta no Gerenciador),
+# para quando a planilha do Meta trava no meio do dia. Para cada data, a lista
+# substitui o gasto da planilha naquele dia, anúncio a anúncio (casa por CP + nº do
+# anúncio; impressões/cliques da planilha são mantidos). Anúncio da planilha fora
+# da lista fica com gasto 0 nesse dia. Só vale enquanto o total da planilha no dia
+# for MENOR que o total informado: quando a planilha alcança, ela volta a mandar.
+# Valores SEM imposto. (cp, anúncio, gasto)
+META_DAY_OVERRIDE = {
+    # 29/12/2026 — planilha parada em R$ 734,87 desde ~16h; total do Gerenciador
+    # informado pelo cliente: CA01 R$ 3.422,62 (CA04 pausada, R$ 0).
+    "2026-12-29": [
+        ("CP28", "AD055", 19.17), ("CP28", "AD061", 428.10), ("CP28", "AD111", 8.99),
+        ("CP27", "AD111", 9.82), ("CP27", "AD103", 187.87), ("CP27", "AD106", 22.84),
+        ("CP26", "AD097", 149.92), ("CP26", "AD098", 12.07), ("CP26", "AD099", 114.66), ("CP26", "AD055", 62.77),
+        ("CP25", "AD089", 26.75), ("CP25", "AD088", 3.85), ("CP25", "AD095", 2.61), ("CP25", "AD092", 0.39),
+        ("CP25", "AD087", 1082.58), ("CP25", "AD090", 2.47), ("CP25", "AD091", 124.14), ("CP25", "AD093", 10.22),
+        ("CP25", "AD096", 0.61),
+        ("CP24", "AD103", 66.26), ("CP24", "AD100", 0.20), ("CP24", "AD105", 3.72), ("CP24", "AD101", 1.23),
+        ("CP24", "AD107", 5.95), ("CP24", "AD102", 0.80), ("CP24", "AD106", 93.79), ("CP24", "AD104", 18.71),
+        ("CP23", "AD114", 176.24), ("CP23", "AD108", 1.65), ("CP23", "AD110", 0.06), ("CP23", "AD113", 3.67),
+        ("CP23", "AD109", 3.32), ("CP23", "AD116", 2.58), ("CP23", "AD112", 0.73), ("CP23", "AD115", 63.48),
+        ("CP23", "AD111", 24.73), ("CP23", "AD117", 0.28),
+        ("CP07", "AD055", 312.13),
+        ("CP05", "AD055", 373.26),
+    ],
+}
+
 # ==========================================================================
 # 2) REGRAS DE NEGÓCIO
 # ==========================================================================

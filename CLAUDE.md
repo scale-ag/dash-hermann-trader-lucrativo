@@ -128,6 +128,12 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
   vale enquanto a planilha não tiver NENHUMA linha do par campanha+anúncio, então nunca conta 2×).
   Em uso: AD_061 da CP13 = R$ 6.889,31 (total do Gerenciador, informado em 28/12/2026, dividido
   por igual entre 19 e 23/12 — trocar pelos valores diários reais se vierem).
+- **Gasto de um dia lançado à mão** (`META_DAY_OVERRIDE` em `build/config.py`): quando a
+  planilha do Meta trava no meio do dia, o gasto daquele dia (por CP + nº do anúncio, sem
+  imposto, tirado do Gerenciador) substitui o da planilha; anúncio da planilha fora da lista
+  fica com 0. Só vale enquanto o total da planilha no dia for menor que o informado. Em uso:
+  29/12/2026 = R$ 3.422,62 (planilha travada em R$ 734,87). Refazer a análise retroativa e
+  apagar a entrada quando a planilha voltar.
 - **Alarme de dados do Meta** (desde 28/12/2026): o build lista em `alertas` as vendas dos
   últimos `ALERT_DAYS` (21) dias com UTM do funil (`DTL…`) que não acham gasto na planilha
   (anúncio ou campanha ausente) e o gasto manual em uso. Aparece como botão vermelho na topbar
