@@ -172,7 +172,7 @@ def period_metrics(meta, sales, a, b, tax):
                     "cac": r(d["cac"], 2), "roas": r(d["roas"], 2)})
     ads.sort(key=lambda x: (-(x["roas"] if x["roas"] is not None else -1),
                             x["cac"] if x["cac"] is not None else 9e9))
-    top = ads[:5]
+    top = ads[:10]
     top_names = {x["nome"] for x in top}
     worst = [x for x in ads if x["nome"] not in top_names][-5:][::-1]
     return {"de": a, "ate": b, "total": pack(dT), "ads": pack(dA),
