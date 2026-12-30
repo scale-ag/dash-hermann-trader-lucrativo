@@ -42,17 +42,28 @@ colunas das planilhas, o plano e ESPERE minha aprovação.
 ======================================================================
 2. FONTES DE DADOS (somente leitura, NUNCA modificar as planilhas)
 ======================================================================
-* Meta Ads — planilha: [ALTERAR: link da planilha de queries do Meta Ads]
-  - Aba atual:      [ALTERAR: nome da aba com os dados recentes, ex. QUERIES DTL | META]
-    a partir de:    [ALTERAR: data AAAA-MM-DD a partir da qual usar esta aba, ou "todas as datas"]
-  - Aba retroativa: [ALTERAR: nome da aba com o histórico, ou "não há"]
-    até:            [ALTERAR: data AAAA-MM-DD até a qual usar a retroativa, ou "não há"]
+(Preenchido com as planilhas atuais do Hermann. Para outro cliente, troque os
+links, abas, gids e datas.)
+* Meta Ads — planilha: https://docs.google.com/spreadsheets/d/1F8J_omHS6dB7mmW6uFBpDSNR1Mg4ba5V-5VYlcnRMc4/edit
+  (ID 1F8J_omHS6dB7mmW6uFBpDSNR1Mg4ba5V-5VYlcnRMc4)
+  - Aba atual:      "QUERIES DTL | META" (gid 0)
+    a partir de:    2026-11-26
+  - Aba retroativa: "QUERIES DTL RETROATIVO" (gid 1051924679)
+    até:            2026-11-25
   - As duas abas NÃO podem se sobrepor: cada uma só entra no seu intervalo de
     datas, para não contar o mesmo dia 2x.
-  - Contas de anúncio do funil: [ALTERAR: ex. CA01 e CA04]
-* Compradores (Hotmart) — planilha: [ALTERAR: link da planilha de vendas]
-  - Aba a usar: [ALTERAR: ex. hotmart]
-* Abas que NÃO devem ser usadas: [ALTERAR: ex. BM1, BM2, Db, Cópia de hotmart — ou "nenhuma"]
+  - Esta planilha está com download desativado para leitores: o /export cai no
+    login do Google, então leia pelo endpoint gviz (seção 5).
+  - Contas de anúncio do funil: CA01 e CA04 (a CA04 pode estar pausada; sem
+    linhas dela não é erro)
+* Compradores (Hotmart) — planilha: https://docs.google.com/spreadsheets/d/1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE/edit
+  (ID 1_Er3ILbAY4ntIWL6Dxw_bvqDSqDfl36yAquz_RkbBOE)
+  - Aba a usar: "hotmart" (gid 1313255428) — só esta aba
+* Abas que NÃO devem ser usadas: BM1 e BM2 (planilha do Meta); Db, 2aca465,
+  F35qra8C e "Cópia de hotmart" (planilha de compradores)
+* Na aba hotmart, as colunas Source, Campaign, Medium e content são de um
+  rastreio antigo (sigla DTB, jun–jul/2026) e NÃO são usadas. Há 1 linha de teste
+  de 2017 que deve ser ignorada.
 
 Colunas esperadas (confira nos dados e me mostre TODAS as colunas reais):
 * Meta Ads: Day · Campaign Name · Ad Set Name · Ad Name · Amount Spent ·
@@ -342,6 +353,9 @@ ad_links, alertas, briefings, build {build_id, generated_at_brt, today, tax_fact
 
 - **Campos `[ALTERAR: ...]`:** são os únicos que mudam de um cliente para outro. Os
   exemplos entre parênteses são os valores do Hermann.
+- **Planilhas (seção 2):** já vêm preenchidas com as do Hermann (Meta Ads em 2 abas +
+  aba hotmart). Para replicar a mesma dash, não precisa mexer. Para outro cliente,
+  troque links, abas, gids e datas de corte.
 - **Problemas que já aconteceram e o prompt já previne:**
   - UTM cortado pela Hotmart (campanha e anúncio);
   - anúncio que a consulta da planilha deixou de fora (AD_061 da CP13);
