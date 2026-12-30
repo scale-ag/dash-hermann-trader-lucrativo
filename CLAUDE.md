@@ -183,6 +183,17 @@ Faturamento · ROAS Total (com ascensão).
   Meta e a mais recente até a data da venda). Produto pós-front de quem não comprou o
   front e não tem UTM do Meta fica fora do funil.
 - Só conta status `APPROVED`.
+- **Mesma sessão manda** (desde 30/12/2026): upsell/downsell/ascensão comprados no **mesmo
+  dia** de um front do mesmo e-mail seguem a atribuição do **front**, mesmo com UTM própria. A
+  Hotmart às vezes grava o front como orgânico (`ig / social / link_in_bio`) e o upsell, na
+  mesma sessão (mesmo `SRC`), com a UTM do anúncio — o anúncio ficava com upsell sem front
+  (ex. AD_099 da CP26 em 29/12; 8 casos entre nov e dez/2026).
+- O vínculo por e-mail só usa fronts comprados **até** a data da venda (antes, 2 ascensões de
+  set–out/2026 herdavam fronts de dez/2026).
+- Ascensão em criativo sem venda no dia **não é erro**: a ascensão é vendida em média ~6 dias
+  depois do front (até 28) e entra na data em que foi paga, no criativo que trouxe o comprador.
+- Linhas de set–nov/2026 com UTM no formato antigo (`s=Meta-Ads`, `m=AUTO`, campanha cortada)
+  não casam com o Meta; afeta só o histórico, não dezembro.
 
 ### Imposto Meta Ads
 Toggle ON aplica o `TAX_FACTOR` (definido em `build/config.py`) sobre os custos do Meta.

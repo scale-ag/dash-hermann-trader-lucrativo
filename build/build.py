@@ -638,14 +638,19 @@ def process(meta_rows, sales_rows):
     def front_of(r):
         """Compra front do mesmo e-mail que melhor explica a venda pós-front:
         prefere a atribuída ao Meta e a mais recente até a data da venda."""
-        cands = fronts_by_email.get(r["email"]) or []
+        # Só fronts comprados ATÉ a data da venda: um front posterior não pode ter
+        # gerado a venda (antes, uma ascensão de set/2026 herdava um front de dez/2026).
+        d = r["d"] or "9999-99-99"
+        cands = [f for f in (fronts_by_email.get(r["email"]) or []) if (f["d"] or "") <= d]
         if not cands:
             return None
-        d = r["d"] or "9999-99-99"
-        def score(f):
-            fd = f["d"] or ""
-            return (f["meta"], fd <= d, fd if fd <= d else "")
-        return max(cands, key=score)
+        return max(cands, key=lambda f: (f["meta"], f["d"] or ""))
+
+    def same_day_front(r):
+        """Front do mesmo e-mail no MESMO dia (mesma sessão de compra: upsell e
+        downsell one-click saem do checkout do front)."""
+        fs = [f for f in (fronts_by_email.get(r["email"]) or []) if f["d"] and f["d"] == r["d"]]
+        return max(fs, key=lambda f: f["meta"]) if fs else None
 
     sales = []
     for r in rows:
@@ -653,7 +658,16 @@ def process(meta_rows, sales_rows):
         main = kind == "front"
         camp, adset, ad, mt = r["camp"], r["adset"], r["ad"], r["meta"]
         linked = 0
-        if not main and not mt:
+        # Mesma sessão: upsell/downsell/ascensão no mesmo dia de um front do mesmo
+        # comprador seguem a atribuição do FRONT, mesmo com UTM própria. A Hotmart às
+        # vezes grava o front como orgânico (link_in_bio) e o upsell com a UTM do
+        # anúncio — o anúncio ficava com upsell sem front (ex. AD_099, 29/12/2026).
+        if not main and LINK_BY_EMAIL:
+            f = same_day_front(r)
+            if f is not None and (f["camp"], f["ad"], f["meta"]) != (camp, ad, mt):
+                camp, adset, ad, mt = f["camp"], f["adset"], f["ad"], f["meta"]
+                linked = 1
+        if not main and not mt and not linked:
             f = front_of(r)
             if f is not None:
                 # Herda a atribuição da compra front do mesmo comprador.
