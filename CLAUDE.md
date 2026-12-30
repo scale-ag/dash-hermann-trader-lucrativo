@@ -131,9 +131,10 @@ Data · Produto · Nome · Telefone · Email · UTM Source · UTM Medium · UTM 
 - **Gasto de um dia lançado à mão** (`META_DAY_OVERRIDE` em `build/config.py`): quando a
   planilha do Meta trava no meio do dia, o gasto daquele dia (por CP + nº do anúncio, sem
   imposto, tirado do Gerenciador) substitui o da planilha; anúncio da planilha fora da lista
-  fica com 0. Só vale enquanto o total da planilha no dia for menor que o informado. Em uso:
-  29/12/2026 = R$ 3.422,62 (planilha travada em R$ 734,87). Refazer a análise retroativa e
-  apagar a entrada quando a planilha voltar.
+  fica com 0. Só vale enquanto o total da planilha no dia for menor que o informado.
+  Usado em 29/12/2026 (planilha travada em R$ 734,87; Gerenciador R$ 3.422,62) e retirado
+  no mesmo dia, quando a planilha voltou (R$ 3.880,59, todos os anúncios ≥ Gerenciador).
+  Hoje está vazio.
 - **Alarme de dados do Meta** (desde 28/12/2026): o build lista em `alertas` as vendas dos
   últimos `ALERT_DAYS` (21) dias com UTM do funil (`DTL…`) que não acham gasto na planilha
   (anúncio ou campanha ausente) e o gasto manual em uso. Aparece como botão vermelho na topbar
